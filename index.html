@@ -361,5 +361,218 @@ input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgb
   }
 
   function addKillFeed(txt) {
-    const el = document
+    const el = document.createElement('div'); el.className = 'kf'; el.textContent = txt;
+  $('killfeed').prepend(el); setTimeout(() => el.remove(), 3500);
+}
+
+// --- ONLINE MULTIPLAYER (PEERJS P2P) ---
+let peer = null, isOnline = false, isHost = false, sectorCode = '', hostConn = null, clientConns = {};
+function loadPeerJS() {
+  if (window.Peer) return Promise.resolve();
+  return loadScript(['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js']);
+}
+function genCode() {
+  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s='';
+  for(let i=0;i<4;i++) s += ch[Math.floor(Math.random()*ch.length)];
+  return s;
+}
+function broadcast(msg, skipId=null) {
+  Object.entries(clientConns).forEach(([cid, c]) => { if (cid!==skipId && c.open) c.send(msg); });
+}
+function sendNet(msg) {
+  if (!isOnline) return;
+  if (isHost) broadcast(msg); else if (hostConn && hostConn.open) hostConn.send(msg);
+}
+
+function handleNetMsg(msg, fromId) {
+  if (!msg || !msg.t) return;
+  if (msg.t === 'state') {
+    if (isHost) broadcast(msg, fromId);
+    let a = actors[msg.id];
+    if (!a && msg.id !== me.id) {
+      const mesh = makeHumanoid(msg.team==='blue'?0x00f0ff:0xff0055);
+      scene.add(mesh);
+      a = actors[msg.id] = {id:msg.id, name:msg.name, team:msg.team, x:msg.x, y:msg.y, z:msg.z, yaw:msg.yaw, hp:msg.hp, isBot:false, mesh};
+    }
+    if (a) { a.x=msg.x; a.y=msg.y; a.z=msg.z; a.yaw=msg.yaw; a.hp=msg.hp; a.mesh.position.set(a.x,a.y-1.6,a.z); a.mesh.rotation.y=a.yaw; }
+  } else if (msg.t === 'shot') {
+    if (isHost) broadcast(msg, fromId);
+    spawnTracer(new THREE.Vector3(msg.ax,msg.ay,msg.az), new THREE.Vector3(msg.bx,msg.by,msg.bz), msg.col);
+  } else if (msg.t === 'hit') {
+    if (isHost) broadcast(msg, fromId);
+    if (msg.target === me.id && me.deadT <= 0) takeDamage(msg.dmg, msg.byName, msg.byTeam);
+  } else if (msg.t === 'score') {
+    score = msg.score; updateScoreHUD();
+    if (msg.kf) addKillFeed(msg.kf);
+    checkWin();
+  } else if (msg.t === 'slow') {
+    if (isHost) broadcast(msg, fromId);
+    slowMoTimer = 5; chronoRespawn = 18;
+  }
+}
+
+// --- SPIEL STARTEN ---
+function clearActors() {
+  Object.values(actors).forEach(a => scene && scene.remove(a.mesh));
+  actors = {};
+}
+function respawnMe() {
+  me.maxHp = save.passives.armor ? 135 : 100;
+  me.hp = me.maxHp; me.vx = me.vy = me.vz = 0; me.deadT = 0;
+  me.x = (Math.random()-0.5)*20; me.y = 2.2; me.z = me.team==='blue' ? 32 : -32;
+  me.yaw = me.team==='blue' ? 0 : Math.PI; me.pitch = 0;
+  updateHpHUD();
+}
+function spawnBots(perTeam) {
+  const spawnTeam = (team, count) => {
+    for (let i=0;i<count;i++) {
+      const id = 'bot_'+team+'_'+i;
+      const mesh = makeHumanoid(team==='blue'?0x00f0ff:0xff0055);
+      scene.add(mesh);
+      actors[id] = {id, name:(team==='blue'?'ALLY-':'CYBER-')+(i+1), team, isBot:true,
+        x:(Math.random()-0.5)*24, y:1.6, z:team==='blue'?28:-28, yaw:0, hp:100, fireCD:Math.random(), mesh};
+    }
+  };
+  spawnTeam('blue', Math.max(0, perTeam - 1));
+  spawnTeam('red', perTeam);
+}
+
+function startMatch(online, host, code='') {
+  if (!threeReady) return alert('3D-Engine lädt noch – bitte 2 Sekunden warten.');
+  isOnline = online; isHost = host; sectorCode = code;
+  me.name = ($('inp-name').value || 'V-RUNNER').trim().slice(0,14);
+  me.team = (!online || host) ? 'blue' : 'red';
+  score = {blue:0, red:0}; slowMoTimer = 0; chronoRespawn = 0;
+  clearActors();
+  const perTeam = parseInt($('sel-mode').value, 10) || 3;
+  if (!online || host) spawnBots(perTeam);
+  respawnMe();
+
+  $('menu-screen').classList.add('hidden');
+  $('end-screen').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('touch-ui').classList.toggle('hidden', !isTouch);$('hud-sector').textContent = online ? `SEKTOR: ${code}` : 'OFFLINE ARENA';
+  $('btn-share').classList.toggle('hidden', !online);
+  updateScoreHUD(); updateWeapHUD(); updateSkillHUD();
+  running = true;
+  if (!isTouch) $('game-canvas').requestPointerLock &&$('game-canvas').requestPointerLock();
+}
+
+$('btn-offline').onclick = () => startMatch(false, true);
+
+$('btn-host').onclick = async () => {
+  if (!threeReady) return;
+  $('engine-status').textContent = 'Starte Online-Sektor...';
+  try {
+    await loadPeerJS();
+    const code = genCode();
+    if (peer) peer.destroy();
+    peer = new Peer('neon2077-' + code);
+    peer.on('open', id => {
+      me.id = id; clientConns = {};
+      peer.on('connection', conn => {
+        clientConns[conn.peer] = conn;
+        conn.on('data', d => handleNetMsg(d, conn.peer));
+        conn.on('close', () => { delete clientConns[conn.peer]; if(actors[conn.peer]){scene.remove(actors[conn.peer].mesh); delete actors[conn.peer];} });
+      });
+      startMatch(true, true, code);
+    });
+    peer.on('error', e => { $('engine-status').textContent = 'Online-Fehler: ' + e.type; });
+  } catch(e) { $('engine-status').textContent = 'PeerJS konnte nicht geladen werden.'; }
+};
+
+$('btn-join').onclick = async () => {
+  const code = $('inp-code').value.trim().toUpperCase();
+  if (code.length !== 4) return alert('Bitte 4-stelligen Sektor-Code eingeben.');
+  $('engine-status').textContent = 'Verbinde mit Sektor ' + code + '...';
+  try {
+    await loadPeerJS();
+    if (peer) peer.destroy();
+    peer = new Peer();
+    peer.on('open', id => {
+      me.id = id;
+      hostConn = peer.connect('neon2077-' + code);
+      hostConn.on('open', () => startMatch(true, false, code));
+      hostConn.on('data', d => handleNetMsg(d, 'host'));
+      hostConn.on('error', () => alert('Sektor nicht gefunden.'));
+    });
+  } catch(e) { $('engine-status').textContent = 'Verbindung fehlgeschlagen.'; }
+};
+
+$('btn-share').onclick = () => {
+  const link = location.origin + location.pathname + '?sector=' + sectorCode;
+  if (navigator.share && location.protocol.startsWith('http')) {
+    navigator.share({title:'NEON ARENA 2077', text:'Tritt meinem Sektor bei: '+sectorCode, url:link}).catch(()=>{});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(link).then(() => addKillFeed('LINK KOPIERT: ' + sectorCode));
+  } else prompt('Link kopieren:', link);
+};
+
+$('btn-leave').onclick = () => {
+  running = false; if (document.pointerLockElement) document.exitPointerLock();
+  if (peer) { peer.destroy(); peer = null; }
+  $('hud').classList.add('hidden'); $('touch-ui').classList.add('hidden');$('menu-screen').classList.remove('hidden');
+};
+$('btn-again').onclick = () => { $('end-screen').classList.add('hidden');$('menu-screen').classList.remove('hidden'); };
+
+// --- HUD UPDATES ---
+const updateHpHUD = () => { $('hp-txt').textContent = Math.max(0, Math.round(me.hp));$('hp-fill').style.width = Math.max(0, (me.hp/me.maxHp)*100)+'%'; };
+const updateScoreHUD = () => { $('sc-blue').textContent = score.blue; $('sc-red').textContent = score.red; };
+const updateWeapHUD = () => { $('hud-weap').textContent = WEAPONS[me.weap].name; if(weaponMesh) weaponMesh.material.emissive.setHex(WEAPONS[me.weap].color); };
+const updateSkillHUD = () => {
+  const it = SHOP_ITEMS.find(x => x.id === save.active);
+  if (!it) { $('hud-skill').textContent = 'SKILL [Q]: KEINER'; return; }$('hud-skill').textContent = me.skillCD > 0 ? `${it.name.split(' ')[1]} (${Math.ceil(me.skillCD)}s)` : `${it.name.split(' ')[1]} BEREIT [Q]`;
+};
+
+function takeDamage(dmg, byName, byTeam) {
+  if (me.shieldT > 0) dmg *= 0.35;
+  me.hp -= dmg; sfx(120, 0.1, 'sawtooth', 0.08); updateHpHUD();
+  if (me.hp <= 0) {
+    me.deadT = 2.0;
+    score[byTeam] = (score[byTeam]||0) + 1;
+    const kf = `${byName} ⚡ ${me.name}`;
+    addKillFeed(kf); updateScoreHUD();
+    sendNet({t:'score', score, kf});
+    checkWin();
+  }
+}
+function checkWin() {
+  if (score.blue < WIN_SCORE && score.red < WIN_SCORE) return;
+  running = false; if (document.pointerLockElement) document.exitPointerLock();
+  const won = (me.team==='blue' && score.blue>=WIN_SCORE) || (me.team==='red' && score.red>=WIN_SCORE);
+  if (won) { save.crowns += 1; persist(); }
+  $('end-title').textContent = won ? 'SIEG! +1 👑' : 'NIEDERLAGE';
+  $('end-sub').textContent = `Endstand ${score.blue} : ${score.red} • Kronen gesamt: ${save.crowns} 👑`;
+  $('hud').classList.add('hidden'); $('touch-ui').classList.add('hidden');$('end-screen').classList.remove('hidden');
+}
+
+// --- WAFFEN & FÄHIGKEITEN ---
+function shoot() {
+  if (me.fireCD > 0 || me.deadT > 0) return;
+  const w = WEAPONS[me.weap];
+  me.fireCD = w.rate; me.recoil = Math.min(0.06, me.recoil + w.recoil);
+  sfx(w.freq, 0.07, 'square', 0.06);
+
+  const origin = new THREE.Vector3(me.x, me.y - (me.sliding?0.5:0), me.z);
+  for (let p=0; p<w.pellets; p++) {
+    const dir = new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(me.pitch + (Math.random()-0.5)*w.spread, me.yaw + (Math.random()-0.5)*w.spread, 0, 'YXZ')).normalize();
+    let hitDist = 90, hitActor = null;
+    Object.values(actors).forEach(a => {
+      if (a.team === me.team || a.hp <= 0) return;
+      const toA = new THREE.Vector3(a.x - origin.x, (a.y - 0.5) - origin.y, a.z - origin.z);
+      const proj = toA.dot(dir);
+      if (proj > 0 && proj < hitDist) {
+        const perp = toA.clone().addScaledVector(dir, -proj).length();
+        if (perp < 0.85) { hitDist = proj; hitActor = a; }
+      }
+    });
+    const end = origin.clone().addScaledVector(dir, hitDist);
+    spawnTracer(origin.clone().add(new THREE.Vector3(0,-0.15,0)), end, w.color);
+    sendNet({t:'shot', ax:origin.x, ay:origin.y-0.15, az:origin.z, bx:end.x, by:end.y, bz:end.z, col:w.color});
+    if (hitActor) {
+      $('hitmark').style.opacity = 1; setTimeout(()=>$('hitmark').style.opacity=0, 100);
+      if (hitActor.isBot) {
+        hitActor.hp -= w.dmg;
+        if (hitActor.hp <= 0) {
+          hitActor.hp = 100; hit
+
 
