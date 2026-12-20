@@ -4860,3 +4860,62 @@ body.touch-active #pp-badge{display:none}
   #impact-frame.fk-kc #kc-ui.comic-frame,#hr-banner.comic-frame,#impact-frame .fk-bar,
   #impact-frame #fk-name,#impact-frame #fk-banner,#impact-frame .fk-vig,#impact-frame .fk-dim{animation:none!important;transition:none!important}
 }
+
+@media (max-width: 640px) and (orientation: portrait){
+  #menu-screen.screen.menu-shell{
+    overflow-y:auto;touch-action:pan-x pan-y;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))
+  }
+  #menu-screen.menu-shell .top-nav{
+    flex-wrap:wrap!important;gap:4px;
+    padding-top:calc(6px + env(safe-area-inset-top,0px))
+  }
+  #menu-screen .top-nav .hero-bar{
+    flex:1 1 260px;min-width:0;max-width:100%;flex-wrap:wrap;gap:4px;
+    justify-content:center
+  }
+  #menu-screen .cur-chips{min-width:0;max-width:100%;flex-wrap:wrap}
+  #menu-screen .cur-chip{gap:3px;padding-inline:5px;font-size:11px}
+  #menu-screen.menu-shell .top-nav .nav-tabs{
+    order:3;flex:0 0 100%;min-width:0;max-width:100%;
+    overflow-x:auto;touch-action:pan-x pan-y
+  }
+  #menu-screen .top-nav .nav-tabs .nav-btn{flex:none;white-space:nowrap;padding-inline:8px}
+
+  /* Keep the runner visible above the mode switch and launch button. */
+  #menu-screen.menu-shell .menu-bottom{
+    margin-top:clamp(72px,22dvh,210px);gap:8px;padding-block:6px
+  }
+  #menu-screen .menu-right .ms-feat{
+    grid-template-columns:36px minmax(0,1fr) auto;gap:6px;padding:5px 8px
+  }
+  #menu-screen .ms-feat svg{width:36px;height:32px}
+  #menu-screen .ms-feat-t b{font-size:13px;letter-spacing:.3px;white-space:normal}
+  #menu-screen .ms-feat-t small{display:none}
+  #menu-screen .ms-feat-go{padding:5px;max-width:76px;font-size:10px}
+
+  /* The guide follows both dock controls, including the phone (order 9). */
+  #menu-screen .menu-dock .np-guide{
+    position:static;order:10;flex:0 0 100%;box-sizing:border-box;
+    display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:8px
+  }
+  #menu-screen .menu-dock .np-step{grid-column:1;flex-direction:row;text-align:left}
+  #menu-screen .menu-dock .np-step small{display:block}
+  #menu-screen .menu-dock .np-x{
+    position:static;grid-column:2;grid-row:1/4;align-self:start;
+    width:44px;height:44px;background:#2a2f3a;color:#fff;font-size:22px
+  }
+
+  #menu-screen .menu-telemetry{gap:5px;min-width:0}
+  #menu-screen .wn-pill{min-width:0;max-width:100%;height:auto}
+  #menu-screen .wn-pill button{
+    flex:1 1 0;min-width:0;min-height:40px;padding:4px 6px;
+    white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.2;letter-spacing:.2px
+  }
+  #menu-screen .wn-info{flex-direction:column;justify-content:center;gap:2px}
+  #menu-screen .lux-pill{
+    justify-content:center;gap:6px;height:auto;min-height:36px;padding:4px;
+    white-space:normal;letter-spacing:.2px
+  }
+  #menu-screen .lux-pill small{display:none}
+}
