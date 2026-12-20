@@ -1087,6 +1087,7 @@
       'p52.rkTitle':'SEASON 1 RANKED REWARDS', 'p52.rkItem':'SEASON 1 RANK ITEM', 'p52.rkLocked':'REACH {r} IN {m}', 'p52.rkUnlock':'RANK ITEM UNLOCKED', 'p52.rkCount':'{n} / 18 UNLOCKED', 'p52.equip':'EQUIP',
       'p52.crestArena':'ARENA CREST', 'p52.crestDuel':'DUELIST CREST', 'p52.crestBr':'SURVIVOR CREST', 'p52.kindArena':'Tactical visor trim', 'p52.kindDuel':'Iced duelist watch', 'p52.kindBr':'Apex shoulder plate & back rig',
       'p52.kcPrev':'KILL-CARD PREVIEW', 'p52.kcBy':'ELIMINATED BY', 'p52.kcNone':'No rank item equipped', 'p52.cosTitle':'BLACK CARD COSMETICS', 'p52.frame':'BLACK CARD KILL-CARD FRAME', 'p52.finisher':'ELITE FINISHER FX',
+      'cause.barrel':'PLASMA BARREL', 'cause.wolf':'WILD WOLF', 'hud.lives':'LIVES',
       'p52.pose':'BLACK CARD FLEX POSE [F]', 'p52.on':'ON', 'p52.off':'OFF', 'p52.lockedBc':'BLACK CARD ELITE TIER {n}', 'p52.streakLine':'WIN STREAK x{n} // +{d} ◆', 'p52.streakLost':'WIN STREAK x{n} LOST', 'p52.total':'TOTAL: {n} ◆'
     },
     de: {
@@ -1220,6 +1221,7 @@
       'p52.rkTitle':'SEASON-1-RANGBELOHNUNGEN', 'p52.rkItem':'RANG-ITEM DER SAISON 1', 'p52.rkLocked':'{r} IN {m} ERREICHEN', 'p52.rkUnlock':'RANG-ITEM FREIGESCHALTET', 'p52.rkCount':'{n} / 18 FREIGESCHALTET', 'p52.equip':'ANLEGEN',
       'p52.crestArena':'ARENA-WAPPEN', 'p52.crestDuel':'DUELLANTEN-WAPPEN', 'p52.crestBr':'ÜBERLEBENDEN-WAPPEN', 'p52.kindArena':'Taktische Visier-Blende', 'p52.kindDuel':'Iced-Duellanten-Uhr', 'p52.kindBr':'Apex-Schulterplatte & Rücken-Rig',
       'p52.kcPrev':'KILL-CARD-VORSCHAU', 'p52.kcBy':'ELIMINIERT VON', 'p52.kcNone':'Kein Rang-Item angelegt', 'p52.cosTitle':'BLACK-CARD-KOSMETIK', 'p52.frame':'BLACK-CARD-KILLCARD-RAHMEN', 'p52.finisher':'ELITE FINISHER FX',
+      'cause.barrel':'PLASMA-FASS', 'cause.wolf':'WILDER WOLF', 'hud.lives':'LEBEN',
       'p52.pose':'BLACK-CARD-FLEX-POSE [F]', 'p52.on':'AN', 'p52.off':'AUS', 'p52.lockedBc':'BLACK CARD ELITE-STUFE {n}', 'p52.streakLine':'SIEGESSERIE x{n} // +{d} ◆', 'p52.streakLost':'SIEGESSERIE x{n} VERLOREN', 'p52.total':'GESAMT: {n} ◆'
     }
   };
@@ -7005,7 +7007,7 @@
       if (!all.length) return [];
       const re = langPref === 'de' ? /^de/i : /^en/i;
       const matching = all.filter(v => re.test(v.lang || ''));
-      const pool = matching.length ? matching : all;
+      const pool = matching.length || TRAILER_MODE ? matching : all;
       return pool.slice().sort((a, b) => this.scoreVoice(b, langPref) - this.scoreVoice(a, langPref));
     },
     pickVoice(langPref = settings.announcerLang || 'en', isJune = false) {
@@ -7014,7 +7016,7 @@
       if (settings.announcerVoice && settings.announcerVoice !== 'auto') {
         const all = (typeof window !== 'undefined' && window.speechSynthesis) ? (window.speechSynthesis.getVoices() || []) : [];
         const chosen = all.find(v => (v.voiceURI || v.name) === settings.announcerVoice || v.name === settings.announcerVoice);
-        if (chosen) return chosen;
+        if (chosen && (!TRAILER_MODE || /^en/i.test(chosen.lang))) return chosen;
       }
       // Im AUTO-Modus für JUNE wenn möglich zweite hochwertige Stimme (z.B. Aria/Jenny/Katja) als Co-Caster wählen!
       if (isJune && ranked.length >= 2) {
@@ -7064,7 +7066,7 @@
       if (studioOn() || (flowLabMode && !force)) return;
       const now = performance.now();
       if (!force && (now - this.lastTs) < this.minCdMs) return;
-      const langPref = settings.announcerLang === 'de' ? 'de' : 'en';
+      const langPref = !TRAILER_MODE && settings.announcerLang === 'de' ? 'de' : 'en';
       const dict = langPref === 'de' ? this.lines_de : this.lines_en;
       const pool = dict[key] || this.lines_en[key];
       if (!pool || !pool.length) return;
@@ -11259,7 +11261,10 @@
     }
     if ($('s-announcer')) { $('s-announcer').value=settings.announcerVol; $('val-announcer').textContent=Math.round(settings.announcerVol*100)+'%'; }
     if ($('s-crowd')) { $('s-crowd').value=settings.crowdVol; $('val-crowd').textContent=Math.round(settings.crowdVol*100)+'%'; }
-    if ($('s-ann-lang')) $('s-ann-lang').value = settings.announcerLang || 'en';
+    if ($('s-ann-lang')) {
+      $('s-ann-lang').disabled = TRAILER_MODE;
+      $('s-ann-lang').value = TRAILER_MODE ? 'en' : settings.announcerLang || 'en';
+    }
     ANNOUNCER.populateVoiceSelect();
     const onOff = v => i18nT(v ? 'ui.on' : 'ui.off');
     if ($('t-musicmute')) $('t-musicmute').textContent='🎵 '+i18nT('tg.music')+': '+onOff(!(settings.musicMute || settings.musicStyle==='off'));
@@ -11313,7 +11318,7 @@
   if ($('t-announcermute')) $('t-announcermute').onclick=()=>{ settings.announcerMute=!settings.announcerMute; if(settings.announcerMute) ANNOUNCER.stop(); syncSetUI(); persist(); SFX.ui(settings.announcerMute?320:760); };
   if ($('s-crowd')) $('s-crowd').oninput=e=>{ settings.crowdVol=parseFloat(e.target.value); if(settings.crowdVol>0.01) settings.crowdMute=false; syncSetUI(); persist(); };
   if ($('t-crowdmute')) $('t-crowdmute').onclick=()=>{ settings.crowdMute=!settings.crowdMute; syncSetUI(); persist(); SFX.ui(settings.crowdMute?320:760); };
-  if ($('s-ann-lang')) $('s-ann-lang').onchange=e=>{ settings.announcerLang=e.target.value==='de'?'de':'en'; settings.announcerVoice='auto'; syncSetUI(); persist(); SFX.ui(700); };
+  if ($('s-ann-lang')) $('s-ann-lang').onchange=e=>{ if (TRAILER_MODE) { e.target.value='en'; return; } settings.announcerLang=e.target.value==='de'?'de':'en'; settings.announcerVoice='auto'; syncSetUI(); persist(); SFX.ui(700); };
   if ($('s-ann-voice')) $('s-ann-voice').onchange=e=>{ settings.announcerVoice=e.target.value||'auto'; persist(); SFX.ui(720); };
   if ($('btn-test-ann')) $('btn-test-ann').onclick=()=>{ ensureAudio(); CROWD.swell('roar'); ANNOUNCER.trigger('test', {}, true); };
   $('s-fire').oninput=e=>{ settings.fireSens=parseFloat(e.target.value); syncSetUI(); persist(); };
@@ -17727,7 +17732,7 @@
     el.children[0].textContent = `PRE-LOBBY // 07 • ${mode} • ${MAP_LABELS[currentMap] || currentMap.toUpperCase()}`;
     el.children[1].textContent = `${p55L('PLAYERS READY', 'SPIELER BEREIT')}: ${humans} / ${cap}` + (solo ? p55L(' • WAITING FOR OPPONENT', ' • WARTE AUF GEGNER') : '');
     el.children[2].textContent = PL.endsAt ? p55L(`STARTING IN ${secs}s`, `START IN ${secs}s`) : p55L('SYNCING…', 'SYNCHRONISIERE…');
-    el.children[3].textContent = `[Y] ${solo ? p55L('PLAY VS BOT', 'GEGEN BOT') : 'START NOW'}`;
+    el.children[3].textContent = `[Y] ${solo ? p55L('PLAY VS BOT', 'GEGEN BOT') : p55L('START NOW', 'JETZT STARTEN')}`;
     el.children[3].classList.toggle('hidden', !host);
   }
   let netJoinSeq = 0; // v0.4: ein verspätet fertiger Join darf nie eine Lobby über ein laufendes Spiel legen
@@ -22402,14 +22407,14 @@
   }
   function v17EndCard(won, rd) {
     const L = v17.last || { mode: 'arena', map: currentMap }, br = L.mode === 'br', place = won ? 1 : (v17.place || 2);
-    const names = { br: 'BACKROOMS ROYALE', duel: '1V1 DUEL', boss: 'BOSS RAID', rocket: 'ROCKET CONTROL', wager: 'WAGER', arena: 'ARENA' };
-    $('end-title').textContent = won ? 'VICTORY // 07' : `ELIMINATED // #${place}`;
+    const names = { br: 'BACKROOMS ROYALE', duel: p61L('1V1 DUEL', '1V1-DUELL'), boss: 'BOSS RAID', rocket: p61L('ROCKET CONTROL', 'RAKETENKONTROLLE'), wager: p61L('WAGER', 'WETTE'), arena: 'ARENA' };
+    $('end-title').textContent = won ? p61L('VICTORY // 07', 'SIEG // 07') : `${p61L('ELIMINATED', 'AUSGESCHIEDEN')} // #${place}`;
     const mine = me.team === 'red' ? 'red' : 'blue', foe = mine === 'red' ? 'blue' : 'red';
     $('end-sub').textContent = [names[L.mode] || 'ARENA', br ? `#${place} / ${brState.totalPlayers}` : (MAP_LABELS[L.map] || String(L.map || '').toUpperCase()), br || L.mode === 'boss' ? '' : `${score[mine] || 0} : ${score[foe] || 0}`].filter(Boolean).join('  ·  ');
     const acc = v17.shots > 0 ? Math.min(100, Math.round(v17.hits / v17.shots * 100)) + '%' : '–', gems = rd && rd.p52 ? (rd.p52.gained || 0) : 0;
     const cells = [
-      [matchKills, 'KILLS'], [v17.heads, 'HEADSHOTS'], [acc, p61L('ACCURACY', 'TREFFERQUOTE')], [formatCashDots(Math.round(v17.dmg)), p61L('DAMAGE', 'SCHADEN')],
-      ['+$' + formatCashDots(rd ? rd.totalCash : 0), 'BOUNTY / CASH'], ['+' + formatCashDots(rd ? rd.totalFame : 0), 'FANS'], ['+' + gems + ' ◆', 'GEMS'], ['×' + (me.bestStreak || 0), p61L('BEST STREAK', 'BESTE SERIE')]
+      [matchKills, p61L('KILLS', 'ABSCHÜSSE')], [v17.heads, p61L('HEADSHOTS', 'KOPFTREFFER')], [acc, p61L('ACCURACY', 'TREFFERQUOTE')], [formatCashDots(Math.round(v17.dmg)), p61L('DAMAGE', 'SCHADEN')],
+      ['+$' + formatCashDots(rd ? rd.totalCash : 0), p61L('BOUNTY / CASH', 'KOPFGELD / CASH')], ['+' + formatCashDots(rd ? rd.totalFame : 0), 'FANS'], ['+' + gems + ' ◆', p61L('GEMS', 'EDELSTEINE')], ['×' + (me.bestStreak || 0), p61L('BEST STREAK', 'BESTE SERIE')]
     ];
     rkPostCard(); // v0.29
     $('v17-card').innerHTML = cells.map((c, i) => `<div class="v17-c${i === 0 ? ' hot' : ''}"><b>${c[0]}</b><small>${c[1]}</small></div>`).join(''); wmEndCard();
@@ -26298,7 +26303,7 @@
         me.vx += ((me.x - bx) / pd) * (10 + k * 12);
         me.vz += ((me.z - bz) / pd) * (10 + k * 12);
         me.vy = Math.max(me.vy, 7.5 + k * 5); me.grounded = false;
-        v17From(bx, bz); takeDamage(Math.round(12 + k * 24), 'PLASMA-FASS 💥', me.team === 'blue' ? 'red' : 'blue');
+        v17From(bx, bz); takeDamage(Math.round(12 + k * 24), i18nT('cause.barrel') + ' 💥', me.team === 'blue' ? 'red' : 'blue');
       }
     }
     if (broadcast) {
@@ -26316,7 +26321,7 @@
             if (killed) {
               const km = { victimName: a.name, victimOutfit: a.outfit, x: a.x, y: a.y, z: a.z, noWx: true };
               if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-              else { respawnOrDelayBot(a); if (a.team !== me.team) { score[me.team]++; onMyKill(km); addKillFeed(`${me.name} 💥 PLASMA-FASS ⚡ ${a.name}`); updateScoreHUD(); checkWin(); } }
+              else { respawnOrDelayBot(a); if (a.team !== me.team) { score[me.team]++; onMyKill(km); addKillFeed(`${me.name} 💥 ${i18nT('cause.barrel')} ⚡ ${a.name}`); updateScoreHUD(); checkWin(); } }
             }
           } else if (isOnline && window.NeonNet && a.team !== me.team) {
             lastOnlineHitMeta = { victimName: a.name, x: a.x, y: a.y, z: a.z, t: performance.now(), noWx: true };
@@ -30417,7 +30422,7 @@
       if (pendingEndUI) { const p = pendingEndUI; pendingEndUI = null; showFinalEndScreen(p.won, p.title, p.sub, p.rewardData); }
       return;
     }
-    running = false; victoryOpen = false; p56Tick(0);
+    pendingBurst = null; running = false; victoryOpen = false; p56Tick(0);
     clearActivePlayerStates();
     resetAllHudOverlays();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -31423,7 +31428,7 @@
     updateWeapLabel(); updateAmmoHUD();
     if (!freed && !silent && me.deadT <= 0) {
       SFX.wolfBite();
-      takeDamage(55, 'WILDER WOLF 🐺', me.team === 'blue' ? 'red' : 'blue');
+      takeDamage(55, i18nT('cause.wolf') + ' 🐺', me.team === 'blue' ? 'red' : 'blue');
     }
   }
 
@@ -31497,7 +31502,7 @@
         if (targetBot.hp <= 0) {
           targetBot.struggleType = ''; targetBot.struggleT = 0;
           respawnOrDelayBot(targetBot);
-          addKillFeed(`🐺 WILDER WOLF ⚡ ${targetBot.name}`);
+          addKillFeed(`🐺 ${i18nT('cause.wolf')} ⚡ ${targetBot.name}`);
         }
       }
     }
@@ -35835,6 +35840,7 @@
     $('btn-share').classList.toggle('hidden',!isOnline);
     updateScoreHUD(); updateWeapHUD(false); updateSkillHUD(); updateBarricadeHUD(); updateCrowsHUD(); updateAmmoHUD(); updateMedkitHUD(); updateInputPrompts();
     elvReset(); voxReset(); // v0.31
+    pendingBurst = null; resetFrameStats();
     running=true; lxMatchStart(); p56Start(); resetChatUI(); showOnboardTip(); p47Setup(); p49StartMatch(); p57MatchStart(); try { p58MatchStart(); } catch (e) {} p60.pk = false; setTimeout(p59Prewarm, 300); p51BurstReset(); updateFlowLabHUD(); updateBrHUD(); if (battleRoyaleMode) { updateWeapLabel(); updateBarricadeHUD(); } syncTouchVisibility(); renderChaosHudBadges();
     p61U.lockedInMatch = document.pointerLockElement === $('game-canvas'); // Phase 61: verspätetes Unlock-Event des Vor-Matches darf keine Pause öffnen
     if (p61T.on) p61TutPlaced(); // Phase 61: TRAINING // 00 – Spawn an Checkpoint 1, Sektor-Label, Tutorial-HUD
@@ -35897,7 +35903,7 @@
     }
     if (running) ccRoundEnd('leave'); // Phase 48
     const lxLeft = running;
-    running=false; p56Tick(0); victoryOpen=false; flowLabMode=false; wagerMode=false; gulagMode=false; rocketMode=false; battleRoyaleMode=false; WIN_SCORE=15; mouseDown=false; touchFiring=false; pendingEndUI=null; matchSeq++;
+    pendingBurst = null; running=false; p56Tick(0); victoryOpen=false; flowLabMode=false; wagerMode=false; gulagMode=false; rocketMode=false; battleRoyaleMode=false; WIN_SCORE=15; mouseDown=false; touchFiring=false; pendingEndUI=null; matchSeq++;
     if (typeof stopPostMatchRewards === 'function') stopPostMatchRewards();
     clearActivePlayerStates(); if (lxLeft) { try { lxMatchEnd(); } catch (e) { console.warn('lux', e); } } // v0.32: zählt als gespieltes Match resetAllHudOverlays(); resetGulagUI(); clearRocketSystem(); clearEarthquake(); clearSpiderBots(); clearBrLoot();
     if ($('flowlab-hud')) $('flowlab-hud').classList.add('hidden');
@@ -35994,6 +36000,7 @@
     // Phase 39: eigener Punktestand immer cyan, Gegner rot (auch wenn man in Team ROT spielt)
     const iRed = me.team === 'red'; $('sc-blue').className = iRed ? 'c-red' : 'c-blue'; $('sc-red').className = iRed ? 'c-blue' : 'c-red'; };
   const updateWeapHUD=(playSound=true)=>{
+    if (pendingBurst && pendingBurst.weapon !== me.weap) pendingBurst = null;
     rlCancel(); me.reloading=false; $('reload-wrap').classList.add('hidden');
     vmAnim.inspectT = 0;
     if (playSound) vmAnim.swapT = vmAnim.swapDur;
@@ -36808,7 +36815,7 @@
   function showFinalEndScreen(won, title, sub, rewardData = null) {
     if (phoneOpen) togglePhone(false);
     const hasKingEmote = !!(save.season1 && save.season1.victoryEmote);
-    running=false; p56Tick(0); victoryOpen=true; victoryWon=won; victoryT=0; victoryGriddy=true; victoryEmoteMode=won?(hasKingEmote?4:3):0; victorySparkT=0;
+    pendingBurst = null; running=false; p56Tick(0); victoryOpen=true; victoryWon=won; victoryT=0; victoryGriddy=true; victoryEmoteMode=won?(hasKingEmote?4:3):0; victorySparkT=0;
     clearComicImpact();
     syncCustomTestUI(); // v0.7: BACK TO EDITOR nach einem TEST PLAY
     $('ko-overlay').classList.add('hidden'); $('game-canvas').classList.remove('ko-cam');
@@ -36816,7 +36823,7 @@
     if (camera) camera.rotation.z = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     const activeNickTag = save.activeNickname ? ` [${save.activeNickname}]` : '';
-    $('end-tag').textContent = won ? `${me.name.toUpperCase()}${activeNickTag} // ARENA CHAMPION` : `${p61L('MATCH OVER', 'MATCH BEENDET')} // ${me.name.toUpperCase()}${activeNickTag}`;
+    $('end-tag').textContent = won ? `${me.name.toUpperCase()}${activeNickTag} // ${p61L('ARENA CHAMPION', 'ARENA-CHAMPION')}` : `${p61L('MATCH OVER', 'MATCH BEENDET')} // ${me.name.toUpperCase()}${activeNickTag}`;
     $('end-title').className = 'champ-title' + (won ? '' : ' loss');
     v17EndCard(won, rewardData); // v0.17: Titel, Scorecard & PLAY AGAIN
     $('btn-win-griddy').className = 'btn btn-g' + (won ? ' on-y' : '');
@@ -36980,7 +36987,7 @@
   function finishEndMatchUI(won, title, sub, meta = null, skipReplay = false) {
     ccRoundEnd('round'); // Phase 48: Ally überlebt die Runde -> Co-Cast-Bonus sichern
     voxStop('end'); // v0.31
-    running = false; p56Tick(0);
+    pendingBurst = null; running = false; p56Tick(0);
     try { lxMatchEnd(); } catch (e) { console.warn('lux', e); } // v0.32
     clearComicImpact();
     stopBrSpectate();
@@ -37020,6 +37027,7 @@
   }
 
   function endMatchUI(won, title, sub, meta = null) {
+    pendingBurst = null;
     if (finalSlow.active && finalSlow.pendingEnd) return;
     voxStop('end'); // v0.31: Licht, Schwerkraft & Beacon vor der Final-Kill-Regie zurücksetzen
     queueMicrotask(() => { try { nwBountySurvived(); } catch (e) {} hrReset(); }); // v0.13: erst nach der Gutschrift des letzten Kills aufräumen
@@ -37032,7 +37040,7 @@
   }
 
   // --- PHASE 29: ZENTRALE STATE- & OVERLAY-RESETS (KEINE GHOST-STATES NACH TOD, MATCH-ENDE ODER LEAVE!) ---
-  let matchSeq = 0;
+  let matchSeq = 0, pendingBurst = null;
   function clearActivePlayerStates() {
     rlCancel(); // v0.23: Tod & Match-Ende -> Viewmodel neutral
     if (remoteRocket && remoteRocket.active) exitRemoteRocketControl(true);
@@ -37199,6 +37207,7 @@
     clearActivePlayerStates();
     resetStyleMeter();
     me.deadMax = (currentMap === 'metro' && !bossMode && !flowLabMode) ? 8.0 : 2.65;
+    pendingBurst = null;
     me.deadT=me.deadMax; me.deathAnim=0; me.deathOrbitDir=Math.random()>.5?1:-1;
     if ($('crow-blind-fx')) $('crow-blind-fx').style.opacity = 0;
     if ($('scope-vignette')) $('scope-vignette').style.opacity = 0;
@@ -37212,7 +37221,7 @@
     const isFw = rawBy.includes('🎆');
     const isDrone = rawBy.toUpperCase().includes('DRONE');
     const isBoss = rawBy.toUpperCase().includes('TITAN-X');
-    const cleanKiller = rawBy.replace(/[🌿🪃🎆💥🎯]/g, '').trim() || p55L('ENEMY', 'GEGNER');
+    const cleanKiller = rawBy.replace(/[🌿🪃🎆💥🎯🐺]\uFE0F?/gu, '').trim() || p55L('ENEMY', 'GEGNER');
     let bannerTxt = 'WASTED', bannerCls = 'ko-wasted', cause = 'ELIMINATION';
     if (isBio) { bannerTxt = 'OVERGROWN!'; bannerCls = 'ko-overgrown'; cause = 'BIO-ROOT FINISHER'; }
     else if (isBoom) { bannerTxt = 'CLIPPED!'; bannerCls = 'ko-clipped'; cause = p55L('BOOMERANG FINISHER', 'BUMERANG FINISHER'); }
@@ -37483,7 +37492,24 @@
     }
   }
 
-  function shoot() {
+  function tickBurst(dt) {
+    const b = pendingBurst;
+    if (!b) return;
+    if (!running || b.seq !== matchSeq || me.deadT > 0 || me.weap !== b.weapon ||
+        me.reloading || me.ammo[b.weapon] <= 0 || remoteRocket.active || wolfPin.active) {
+      pendingBurst = null;
+      return;
+    }
+    b.wait -= dt;
+    if (b.wait > 0) return;
+    // The simulation step is capped at 50 ms, below the 62 ms shot interval.
+    b.wait += b.gap;
+    if (--b.left === 0) pendingBurst = null;
+    const cooldown = me.fireCD;
+    me.fireCD = 0;
+    try { shoot(true); } finally { me.fireCD = Math.max(cooldown, 0); }
+  }
+  function shoot(followUp = false) {
     if (p56Locked() || PL.on) return; // Phase 56
     if (finalSlow.pendingEnd) return;
     if (stax && stax.inj.on) staxCancelInject(true); // v0.14: Schießen bricht den Bio-Inject ab (BIO-CELL bleibt erhalten)
@@ -37520,13 +37546,8 @@
     if (isGulagPistol) setPistolAmmo(getPistolAmmo() - 1); else if (me.weap === SHRED_IDX) shred.ammo--; else me.ammo[me.weap]--;
     updateAmmoHUD(); me.fireCD=w.rate;
     v17.shots++; v17.wV += Math.min(1.1, w.kick * 9) * crRec; // v0.17: Trefferquote + Rückstoß-Feder
-    if (w.burst && !me._burstInner) { // V-BURST 07: 3-Schuss-Salve (2 Folgeschüsse im Abstand burstGap)
-      const bw = me.weap;
-      for (let bi = 1; bi < w.burst; bi++) setTimeout(() => {
-        if (!running || me.deadT > 0 || me.weap !== bw || me.reloading || me.ammo[bw] <= 0) return;
-        const keepCD = me.fireCD; me.fireCD = 0; me._burstInner = true;
-        try { shoot(); } finally { me._burstInner = false; me.fireCD = Math.max(keepCD, 0); }
-      }, bi * w.burstGap * 1000);
+    if (w.burst && !followUp) {
+      pendingBurst = { seq: matchSeq, weapon: me.weap, left: w.burst - 1, gap: w.burstGap, wait: w.burstGap };
     }
     me.recoil=Math.min(onWall?.115:.065, me.recoil+w.recoil*st.recoilMult*crRec*(1 - adsF * 0.44)*(onWall?1.9:1));
     me.recoilKick=Math.min(onWall?.15:.11, me.recoilKick+w.kick*st.recoilMult*crRec*(1 - adsF * 0.32)*(onWall?1.55:1)); me.muzzleT=.045;
@@ -41417,7 +41438,7 @@
       if(e.code==='KeyM' && $('fl-map')) { $('fl-map').click(); return; }
     }
     if (e.code === 'Escape' && remoteRocket.active) { abortRemoteRocketControl(); return; }
-    if(e.code==='Space'){ if(remoteRocket.active){ detonateRemoteRocket(false, true); return; } if(wolfPin.active){ fireEmergencyPistol(); return; } doJump(); }
+    if(e.code==='Space'){ if(remoteRocket.active){ detonateRemoteRocket(false, true); return; } if(wolfPin.active){ fireEmergencyPistol(); return; } if (!e.repeat) doJump(); }
     if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat){ toggleCrouch(true); }
     if(e.code==='KeyC'&&!e.repeat){
       if(me.emote)cancelMyEmote();
@@ -41694,7 +41715,27 @@
 
   // --- HAUPTSCHLEIFE ---
   let lastT=performance.now(), netAccum=0, netBotTick=0, lobbyHb=0;
-  let fpsFrames=0, fpsAccum=0, fpsDisplay=60, netHudAccum=0;
+  let fpsFrames=0, fpsAccum=0, fpsDisplay='–', netHudAccum=0, worstFrameMs=0, fpsLast=null;
+  function resetFrameStats() {
+    fpsLast = null;
+    fpsFrames = fpsAccum = worstFrameMs = 0;
+    fpsDisplay = '–';
+  }
+  document.addEventListener('visibilitychange', resetFrameStats);
+  function measureFrame(now) {
+    if (document.hidden) return;
+    const prev = fpsLast;
+    fpsLast = now;
+    if (prev === null || now <= prev) return;
+    const elapsed = now - prev;
+    worstFrameMs = Math.max(worstFrameMs, elapsed);
+    fpsFrames++;
+    fpsAccum += elapsed;
+    if (fpsAccum >= 450) {
+      fpsDisplay = Math.round(1000 * fpsFrames / fpsAccum);
+      fpsFrames = fpsAccum = 0;
+    }
+  }
   // Phase 45: Shop-Bild in die freie Bühne schieben (Querformat: rechte 58 %, Hochformat: oben). Anteile passen zu .shop-panel in style.css
   let shopViewKey = '';
   function syncShopView(on) {
@@ -41712,14 +41753,11 @@
   }
   function loop(now) {
     requestAnimationFrame(loop);
-    if (studioOn()) { lastT = now; return; } // v0.18: MAP STUDIO rendert, hört und steuert selbst -> Spiel steht komplett still
+    if (studioOn()) { lastT = now; fpsLast = null; return; } // v0.18: MAP STUDIO rendert, hört und steuert selbst -> Spiel steht komplett still
     let rawDt=Math.max(0,Math.min(0.05,(now-lastT)/1000)); lastT=now;
     const realDt = rawDt; // Phase 41: ungebremste Zeit für die Final-Kill-Regie
-    fpsFrames++; fpsAccum += rawDt; netHudAccum += rawDt;
-    if (fpsAccum >= 0.45) {
-      fpsDisplay = Math.max(1, Math.min(240, Math.round(fpsFrames / fpsAccum)));
-      fpsFrames = 0; fpsAccum = 0;
-    }
+    measureFrame(now);
+    netHudAccum += rawDt;
     if (running && netHudAccum >= 0.35) {
       netHudAccum = 0;
       const pEl = $('hud-ping'), fEl = $('hud-fps');
@@ -41740,7 +41778,7 @@
       }
       if (fEl) {
         fEl.classList.toggle('hidden', !settings.showFps);
-        if (settings.showFps) fEl.textContent = `${fpsDisplay} FPS`;
+        if (settings.showFps) fEl.textContent = `${fpsDisplay} FPS · MAX ${worstFrameMs.toFixed(1)} ms`;
       }
     }
     const tSec = now * 0.001;
@@ -41778,6 +41816,7 @@
       }
     }
     const dt = rawDt * slowScale;
+    if (pendingBurst) tickBurst(rawDt);
     if(slowMoTimer>0){slowMoTimer-=rawDt;$('slow-fx').style.opacity=1;} else $('slow-fx').style.opacity=0;
     updateVegasGondolas(rawDt, tSec);
     if(trainMesh){trainZ+=dt*16;if(trainZ>48)trainZ=-48;trainMesh.position.z=trainZ;}

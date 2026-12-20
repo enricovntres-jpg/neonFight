@@ -36,19 +36,37 @@
     return out;
   }
   function cleanName(n) { return String(n || '').replace(/[^\w \-#.!/]/g, '').trim().toUpperCase().slice(0, 22) || 'UNTITLED ARENA'; }
-  function loadAll() {
-    try { const a = JSON.parse(localStorage.getItem(LS_MAPS) || '[]'); return Array.isArray(a) ? a.filter(m => m && m.id && Array.isArray(m.pieces)) : []; }
-    catch (e) { return []; }
+  function loadAll(forWrite = false) {
+    try {
+      const maps = JSON.parse(localStorage.getItem(LS_MAPS) || '[]');
+      if (Array.isArray(maps)) return maps.filter(m => m && m.id && Array.isArray(m.pieces));
+    } catch (e) {}
+    if (!forWrite) return [];
+    toast(localText('CANNOT READ SAVED MAPS', 'GESPEICHERTE MAPS NICHT LESBAR'), true);
+    return null;
   }
-  function saveAll(list) { try { localStorage.setItem(LS_MAPS, JSON.stringify(list.slice(0, MAX_MAPS))); return true; } catch (e) { return false; } }
+  function saveAll(list) { try { localStorage.setItem(LS_MAPS, JSON.stringify(list)); return true; } catch (e) { return false; } }
   function getActiveId() { try { return localStorage.getItem(LS_ACTIVE) || ''; } catch (e) { return ''; } }
-  function setActive(id) { S.play = null; try { localStorage.setItem(LS_ACTIVE, id || ''); } catch (e) {} }
+  function setActive(id) {
+    S.play = null;
+    try { localStorage.setItem(LS_ACTIVE, id || ''); return true; }
+    catch (e) { return false; }
+  }
+  const localText = (en, de) => document.documentElement.lang === 'de' ? de : en;
   function upsertMap(rec) {
-    const list = loadAll(), i = list.findIndex(m => m.id === rec.id);
+    const list = loadAll(true);
+    if (!list) return null;
+    const i = list.findIndex(m => m.id === rec.id);
+    if (i < 0 && list.length >= MAX_MAPS) {
+      toast(localText(`${MAX_MAPS} MAP SLOTS FULL — DELETE A SAVED MAP FIRST`, `ALLE ${MAX_MAPS} PLÄTZE BELEGT — ZUERST EINE GESPEICHERTE MAP LÖSCHEN`), true);
+      return null;
+    }
     const row = { id: rec.id, name: cleanName(rec.name), pieces: cleanPieces(rec.pieces), updated: Date.now() };
     if (i >= 0) list.splice(i, 1);
     list.unshift(row);
-    return saveAll(list) ? row : null;
+    if (saveAll(list)) return row;
+    toast(localText('SAVE FAILED — CHECK STORAGE', 'SPEICHERN FEHLGESCHLAGEN — SPEICHER PRÜFEN'), true);
+    return null;
   }
   // Share-Code: FX07M1:<Base64(JSON [name, [[typ, x, z, ebene, rot], ...]])>
   function encodeMap(name, pieces) {
@@ -77,7 +95,7 @@
   const S = {
     open: false, ready: false, el: {}, renderer: null, scene: null, camera: null, root: null, ghost: null, ghostKey: '', raf: 0, lastT: 0,
     tool: 0, rot: 0, lv: 0, pieces: [], undo: [], mapId: '', name: 'UNTITLED ARENA', hover: null, valid: false,
-    cam: { tx: 0, tz: 0, yaw: 0.75, pitch: 0.95, dist: 74 }, drag: null, keys: {}, saveT: 0, confirm: '', confirmT: 0, toastT: 0, mats: null, geos: null,
+    cam: { tx: 0, tz: 0, yaw: 0.75, pitch: 0.95, dist: 74 }, drag: null, keys: {}, saveT: 0, saveFailed: false, confirm: '', confirmT: 0, toastT: 0, mats: null, geos: null,
     mobile: false, mode: 'place', pts: new Map(), tap: null, pinch: null, // v0.16: Touch-Zustand (pts = aktive Finger nach pointerId)
     wire: null, uiNav: false, disc: false, discUI: null, cell: '', play: null // v0.18: Pad-Cursor, Menü-Fokus, DISCOVER, aktive Community-Map (nur Sitzung)
   };
@@ -317,48 +335,75 @@
   function confirmStep(key, label) { // 2-Klick-Bestätigung für destruktive Aktionen
     const now = performance.now();
     if (S.confirm === key && now - S.confirmT < 2200) { S.confirm = ''; return true; }
-    S.confirm = key; S.confirmT = now; toast(label + (S.mobile ? ' — TAP AGAIN TO CONFIRM' : ' — CLICK AGAIN TO CONFIRM'), true);
+    S.confirm = key; S.confirmT = now; toast(label + (S.mobile ? localText(' — TAP AGAIN TO CONFIRM', ' — ZUM BESTÄTIGEN ERNEUT TIPPEN') : localText(' — CLICK AGAIN TO CONFIRM', ' — ZUM BESTÄTIGEN ERNEUT KLICKEN')), true);
     return false;
   }
   function clearMap() {
     if (!S.pieces.length) return;
-    if (!confirmStep('clear', 'CLEAR MAP')) return;
-    pushUndo(); S.pieces = []; changed(); toast(S.mobile ? 'MAP CLEARED — UNDO TO RESTORE' : 'MAP CLEARED — CTRL+Z TO RESTORE');
+    if (!confirmStep('clear', localText('CLEAR MAP', 'MAP LEEREN'))) return;
+    pushUndo(); S.pieces = []; changed(); toast(S.mobile ? localText('MAP CLEARED — UNDO TO RESTORE', 'MAP GELEERT — MIT RÜCKGÄNGIG WIEDERHERSTELLEN') : localText('MAP CLEARED — CTRL+Z TO RESTORE', 'MAP GELEERT — MIT STRG+Z WIEDERHERSTELLEN'));
   }
-  function scheduleSave() { S.saveT = 0.6; }
+  function scheduleSave() { S.saveT = 0.6; if (S.confirm === 'discard') S.confirm = ''; }
   function saveNow(silent) {
     S.saveT = 0;
-    if (!S.mapId) S.mapId = uid();
     S.name = cleanName(S.el.name ? S.el.name.value : S.name);
-    const row = upsertMap({ id: S.mapId, name: S.name, pieces: S.pieces });
-    if (!row) { toast('SAVE FAILED — STORAGE FULL', true); return false; }
-    setActive(S.mapId);
+    const row = upsertMap({ id: S.mapId || uid(), name: S.name, pieces: S.pieces });
+    S.saveFailed = !row;
+    if (!row) return false;
+    S.mapId = row.id;
+    const active = setActive(row.id);
     renderMaps();
-    if (!silent) toast(`SAVED // ${row.name} • ${row.pieces.length} PIECES`);
+    if (!active) {
+      toast(localText('COULD NOT ACTIVATE MAP', 'MAP KONNTE NICHT AKTIVIERT WERDEN'), true);
+      return false;
+    }
+    if (!silent) toast(localText('SAVED', 'GESPEICHERT') + ' // ' + mapSummary(row));
     return true;
   }
-  function loadMap(id) {
-    const m = loadAll().find(q => q.id === id);
-    if (!m) return;
-    if (S.saveT > 0) saveNow(true);
+  function mapSummary(m) {
+    return `${m.name} • ${m.pieces.length} ${localText('PIECES', 'BAUTEILE')}`;
+  }
+  function flushDraft() {
+    if (S.saveT > 0 || S.saveFailed || (!S.mapId && S.pieces.length)) return saveNow(true);
+    return true;
+  }
+  function showDraft(m) {
+    S.saveT = 0; S.saveFailed = false; S.confirm = '';
     S.mapId = m.id; S.name = cleanName(m.name); S.pieces = cleanPieces(m.pieces); S.undo = [];
     if (S.el.name) S.el.name.value = S.name;
-    setActive(m.id); changed(); S.saveT = 0; renderMaps();
-    toast(`LOADED // ${S.name}`);
+    if (m.id) setActive(m.id);
+    rebuildAll(); S.hoverDirty = true; renderMaps();
+  }
+  function loadMap(id) {
+    if (!flushDraft()) return;
+    const m = loadAll().find(q => q.id === id);
+    if (!m) return;
+    showDraft(m);
+    toast(localText('LOADED', 'GELADEN') + ' // ' + S.name);
   }
   function newMap() {
-    if (S.saveT > 0) saveNow(true);
+    if (!flushDraft()) return;
     const n = loadAll().length + 1;
-    S.mapId = ''; S.pieces = []; S.undo = []; S.name = `ARENA ${String(n).padStart(2, '0')}`;
-    if (S.el.name) S.el.name.value = S.name;
-    changed(); S.saveT = 0; toast('NEW MAP — START BUILDING');
+    showDraft({ id: '', name: `ARENA ${String(n).padStart(2, '0')}`, pieces: [] });
+    toast(localText('NEW MAP — START BUILDING', 'NEUE MAP — JETZT BAUEN'));
   }
   function deleteMap(id) {
-    if (!confirmStep('del' + id, 'DELETE MAP')) return;
-    saveAll(loadAll().filter(m => m.id !== id));
-    if (getActiveId() === id) setActive(loadAll()[0] ? loadAll()[0].id : '');
-    if (S.mapId === id) { S.mapId = ''; }
-    renderMaps(); toast('MAP DELETED');
+    if (!confirmStep('del' + id, localText('DELETE MAP', 'MAP LÖSCHEN'))) return;
+    const list = loadAll(true);
+    if (!list) return;
+    const remaining = list.filter(m => m.id !== id);
+    if (!saveAll(remaining)) {
+      toast(localText('DELETE FAILED', 'LÖSCHEN FEHLGESCHLAGEN'), true);
+      return;
+    }
+    if (S.mapId === id) {
+      if (!remaining.length) setActive('');
+      showDraft(remaining[0] || { id: '', name: 'ARENA 01', pieces: [] });
+    } else {
+      if (getActiveId() === id) setActive(remaining.length ? remaining[0].id : '');
+      renderMaps();
+    }
+    toast(localText('MAP DELETED', 'MAP GELÖSCHT'));
   }
   function copyCode() {
     const code = encodeMap(S.el.name.value, S.pieces);
@@ -375,14 +420,15 @@
   function importCode(txt) {
     let m;
     try { m = decodeMap(txt); } catch (e) { toast('INVALID SHARE CODE', true); return false; }
-    if (S.saveT > 0) saveNow(true);
-    S.mapId = uid(); S.name = m.name; S.pieces = m.pieces; S.undo = [];
-    S.el.name.value = S.name; changed(); saveNow(true);
-    toast(`IMPORTED // ${S.name} • ${S.pieces.length} PIECES`);
+    if (!flushDraft()) return false;
+    const row = upsertMap({ id: uid(), name: m.name, pieces: m.pieces });
+    if (!row) return false;
+    showDraft(row);
+    toast(localText('IMPORTED', 'IMPORTIERT') + ' // ' + mapSummary(row));
     return true;
   }
   function testPlay() {
-    saveNow(true);
+    if (!saveNow(true)) return;
     if (!window.FX07 || !window.FX07.testPlay) { toast('GAME NOT READY', true); return; }
     S.play = null; close(true);
     if (!window.FX07.testPlay()) { open(); toast('ENTER A CALLSIGN IN THE MAIN MENU FIRST', true); }
@@ -391,6 +437,16 @@
   // ---------------------------------------------------------------- UI
   function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function btn(txt, cls, fn, title) { const b = h('button', 'ms-btn ' + (cls || ''), txt); b.type = 'button'; if (title) b.title = title; b.onclick = e => { e.stopPropagation(); fn(); }; return b; }
+  // Match applyI18n's data-de convention for controls created after startup.
+  function translated(el, de, title) {
+    el.dataset.en = el.textContent; el.dataset.de = de;
+    el.textContent = localText(el.dataset.en, de);
+    if (title) {
+      el.dataset.enTitle = el.title; el.dataset.deTitle = title;
+      el.title = localText(el.title, title);
+    }
+    return el;
+  }
   function discordBtn() { // v0.13: kompakter Share-Button mit Inline-Icon; URL & +10-♦-Belohnung liegen in game.js (FX07.discordClick)
     const b = btn('', 'discord', shareDiscord, 'Copy the share code and open the Discord crew');
     b.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.5 6.5c1.4-.7 2.9-1 4.5-1s3.1.3 4.5 1c1.6 2.4 2.4 5 2.3 8-1.4 1.1-2.9 1.8-4.5 2.2l-.9-1.6M7.5 6.5C5.9 8.9 5.1 11.5 5.2 14.5c1.4 1.1 2.9 1.8 4.5 2.2l.9-1.6M8.2 14.2c2.5 1.1 5.1 1.1 7.6 0"/><circle cx="9.6" cy="11.4" r="1.1"/><circle cx="14.4" cy="11.4" r="1.1"/></svg><span>SHARE ON DISCORD</span>';
@@ -409,10 +465,10 @@
     const acts = h('div', 'ms-acts');
     acts.append(
       btn('DISCOVER', 'disc', () => { toggleDiscover(true); tick(700); }, 'Community maps: play, remix, save'),
-      btn('NEW', '', newMap, 'New empty map'),
-      btn('SAVE', '', () => saveNow(false), 'Save locally'),
+      translated(btn('NEW', '', newMap, 'New empty map'), 'NEU', 'Neue leere Map'),
+      translated(btn('SAVE', '', () => saveNow(false), 'Save locally'), 'SPEICHERN', 'Lokal speichern'),
       btn('UNDO', '', undo, 'Ctrl+Z'),
-      btn('CLEAR MAP', 'warn', clearMap),
+      translated(btn('CLEAR MAP', 'warn', clearMap), 'MAP LEEREN'),
       btn('COPY CODE', '', copyCode, 'Copy the map code without publishing'),
       btn('IMPORT CODE', '', () => openDialog('import')),
       btn('PUBLISH / SHARE', '', publishMap, 'Add to your community feed, copy the code, share on Discord'),
@@ -431,9 +487,9 @@
     });
     root.appendChild(pal);
     // Gespeicherte Maps
-    const side = h('aside', 'ms-maps'); side.appendChild(h('div', 'ms-h', 'SAVED MAPS'));
+    const side = h('aside', 'ms-maps'); side.appendChild(translated(h('div', 'ms-h', 'SAVED MAPS'), 'GESPEICHERTE MAPS'));
     const list = h('div', 'ms-list'); side.appendChild(list); S.el.list = list;
-    side.appendChild(h('div', 'ms-note', 'Saved maps appear in the lobby under CHANGE ARENA → CUSTOM.'));
+    side.appendChild(translated(h('div', 'ms-note', 'Saved maps appear in the lobby under CHANGE ARENA → CUSTOM.'), 'Gespeicherte Maps findest du in der Lobby unter Arena wechseln → CUSTOM.'));
     root.appendChild(side); S.el.side = side;
     // Statuszeile
     const st = h('footer', 'ms-status');
@@ -498,7 +554,7 @@
     foot.append(pill, S.el.blocks);
     // CODE / SHARE: vorhandene Kartenliste + Aktionen als ein Blatt
     const sh = h('div', 'msm-sheet'), row = h('div', 'msm-acts');
-    row.append(btn('DISCOVER MAPS', 'primary', () => { toggleSheet(false); toggleDiscover(true); tick(700); }), btn('PUBLISH / SHARE', '', publishMap), btn('COPY SHARE CODE', '', copyCode), btn('IMPORT CODE', '', () => openDialog('import')), btn('SAVE', '', () => saveNow(false)), btn('NEW', '', newMap), btn('CLEAR MAP', 'warn', clearMap), discordBtn());
+    row.append(btn('DISCOVER MAPS', 'primary', () => { toggleSheet(false); toggleDiscover(true); tick(700); }), btn('PUBLISH / SHARE', '', publishMap), btn('COPY SHARE CODE', '', copyCode), btn('IMPORT CODE', '', () => openDialog('import')), translated(btn('SAVE', '', () => saveNow(false)), 'SPEICHERN'), translated(btn('NEW', '', newMap), 'NEU'), translated(btn('CLEAR MAP', 'warn', clearMap), 'MAP LEEREN'), discordBtn());
     const x = btn('✕', 'msm-x', () => toggleSheet(false)); x.setAttribute('aria-label', 'Close');
     sh.append(x, h('div', 'ms-h', 'ARENA NAME'), row); side.insertBefore(sh, side.firstChild); S.el.sheet = sh; S.el.sheetRow = row;
     S.el.mbar = bar; root.append(bar, info, fabs, foot);
@@ -536,15 +592,17 @@
     if (!S.el.list) return;
     const list = loadAll(), act = getActiveId();
     S.el.list.innerHTML = '';
-    if (!list.length) S.el.list.appendChild(h('div', 'ms-empty', 'NO SAVED MAPS YET'));
+    if (!list.length) S.el.list.appendChild(translated(h('div', 'ms-empty', 'NO SAVED MAPS YET'), 'NOCH KEINE MAPS GESPEICHERT'));
     list.forEach(m => {
       const row = h('div', 'ms-map' + (m.id === S.mapId ? ' cur' : ''));
       const nm = h('button', 'ms-mapn'); nm.type = 'button';
       nm.innerHTML = '<b></b><small></small>';
       nm.querySelector('b').textContent = m.name;
-      nm.querySelector('small').textContent = `${m.pieces.length} PIECES` + (m.id === act ? ' • ACTIVE' : '');
+      const count = nm.querySelector('small');
+      count.textContent = `${m.pieces.length} PIECES` + (m.id === act ? ' • ACTIVE' : '');
+      translated(count, `${m.pieces.length} BAUTEILE` + (m.id === act ? ' • AKTIV' : ''));
       nm.onclick = e => { e.stopPropagation(); loadMap(m.id); };
-      const del = btn('DEL', 'warn sm', () => deleteMap(m.id), 'Delete');
+      const del = translated(btn('DEL', 'warn sm', () => deleteMap(m.id), 'Delete'), 'LÖSCHEN', 'Löschen');
       row.append(nm, del); S.el.list.appendChild(row);
     });
   }
@@ -676,7 +734,7 @@
     e.stopImmediatePropagation(); // Spiel bekommt keine Tasten, solange MAP STUDIO offen ist
     if (e.type === 'keyup') { S.keys[e.code] = false; return; }
     const typing = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-    if (e.code === 'Escape') { e.preventDefault(); if (S.dlgMode) closeDialog(); else if (S.disc) toggleDiscover(false); else if (typing) e.target.blur(); else close(false); return; }
+    if (e.code === 'Escape') { e.preventDefault(); if (e.repeat && S.confirm === 'discard') return; if (S.dlgMode) closeDialog(); else if (S.disc) toggleDiscover(false); else if (typing) e.target.blur(); else close(false); return; }
     if (typing || S.dlgMode || S.disc) return;
     if (PAD.on) { if (e.code === 'Tab' || e.code === 'Enter' || e.code === 'Space') return; setPad(false); }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undo(); return; }
@@ -1019,7 +1077,7 @@
   function playCommunity(it) {
     const F = window.FX07; if (!F || !F.playCommunity) { toast('GAME NOT READY', true); return; }
     const m = itemMap(it), wasOpen = S.open, prev = S.play;
-    if (wasOpen) { toggleDiscover(false); close(true); }
+    if (wasOpen) { toggleDiscover(false); if (close(true) === false) return; }
     S.play = { id: it.id, name: it.name, pieces: m.pieces }; // aktive Map nur für diese Sitzung – eigene Maps bleiben unberührt
     if (F.playCommunity(it.tag === '1V1' ? 1 : (it.tag === 'CQB' ? 2 : 0))) { const c = comm(); c.plays[it.id] = (c.plays[it.id] || 0) + 1; commSave(); return; }
     S.play = prev;
@@ -1028,12 +1086,12 @@
   function remixCommunity(it) {
     if (!S.open && !(window.FX07 && window.FX07.openStudio && window.FX07.openStudio())) return;
     if (!S.open) return;
-    if (S.saveT > 0) saveNow(true);
-    if (loadAll().length >= MAX_MAPS) { toast(`${MAX_MAPS} MAP SLOTS FULL — DELETE A SAVED MAP FIRST`, true); return; }
+    if (!flushDraft()) return;
     const m = itemMap(it);
-    S.mapId = uid(); S.name = cleanName(it.name.slice(0, 18) + ' RMX'); S.pieces = cleanPieces(m.pieces); S.undo = [];
-    S.el.name.value = S.name; changed(); saveNow(true); toggleDiscover(false); toggleSheet(false);
-    toast(`REMIX // ${S.name} • ${S.pieces.length} PIECES`);
+    const row = upsertMap({ id: uid(), name: it.name.slice(0, 18) + ' RMX', pieces: m.pieces });
+    if (!row) return;
+    showDraft(row); toggleDiscover(false); toggleSheet(false);
+    toast('REMIX // ' + mapSummary(row));
   }
   function publishMap() {
     if (!S.pieces.length) { toast('BUILD SOMETHING FIRST', true); tick(180); return; }
@@ -1074,6 +1132,9 @@
     buildUI();
     if (S.open) return;
     S.open = true; S.keys = {}; S.cell = '';
+    S.el.root.querySelectorAll('[data-de-title]').forEach(el => {
+      el.title = localText(el.dataset.enTitle, el.dataset.deTitle);
+    });
     handover(true); padReset();
     S.el.root.classList.remove('hidden');
     document.body.classList.add('ms07-open');
@@ -1093,7 +1154,11 @@
   }
   function close(silent) {
     if (!S.open) return;
-    if (S.saveT > 0 || (S.pieces.length && !S.mapId)) saveNow(true);
+    if (!flushDraft()) {
+      // Only a second explicit exit may discard an unsaved draft, never a play request.
+      if (silent || !confirmStep('discard', localText('EXIT WITHOUT SAVING?', 'OHNE SPEICHERN VERLASSEN?'))) return false;
+      S.saveFailed = false;
+    }
     closeDialog();
     S.open = false; S.drag = null; S.keys = {}; clearTouch(); toggleTray(false); toggleSheet(false); toggleDiscover(false); setPad(false);
     S.el.root.classList.add('hidden');
