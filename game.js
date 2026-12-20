@@ -12756,7 +12756,23 @@
     try { p52RenderSponsorExtras(); } catch (e) {}
   }
   // ===== v0.35: CAREER SHOWCASE STAGE (Live-3D-Runner + Stat-/Perk-Breakdown) =====
-  const crStage = { on: false, ctx: null, pulseAt: 0 };
+  const crStage = { on: false, ctx: null, pulseAt: 0, frame: -1 };
+  // Sichtbarkeit asynchron erfassen, ohne im Loop Layout-Messungen zu erzwingen.
+  let previewVisible = true, hookVisible = true, diveVisible = true;
+  if (window.IntersectionObserver) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const visible = entry.isIntersecting && entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0;
+        if (entry.target.id === 'cr-stage-cv') previewVisible = visible;
+        if (entry.target.id === 'hud-grapple-cd') hookVisible = visible;
+        if (entry.target.id === 'hud-dive') diveVisible = visible;
+      }
+    });
+    for (const id of ['cr-stage-cv', 'hud-grapple-cd', 'hud-dive']) {
+      const el = $(id);
+      if (el) observer.observe(el);
+    }
+  }
   function crTriggerShowcasePop() {
     crStage.pulseAt = performance.now();
     const p = $('cr-stage-panel');
@@ -12768,6 +12784,10 @@
     const pane = sp.querySelector('[data-crp="path"]');
     return !!(pane && !pane.classList.contains('hidden'));
   }
+  function menuRunnerSignature() {
+    return save.outfit + '|' + save.prestige + '|' + save.runnerStyle + '|' + save.jewelry + '|' +
+      save.bodyFrame + '|' + save.headgear + '|' + save.archetype;
+  }
   function crStageTick(dt, t, now) {
     if (mapGroup) mapGroup.visible = false;
     previewGroup.visible = true;
@@ -12776,7 +12796,7 @@
     if (weaponRoot) weaponRoot.visible = false;
     const props = ensureMenuHeroProps(); if (props) props.visible = true;
     previewPedVis(false);
-    const sig = save.outfit + '|' + save.prestige + '|' + save.runnerStyle + '|' + save.jewelry + '|' + save.bodyFrame + '|' + save.headgear + '|' + save.archetype;
+    const sig = menuRunnerSignature();
     if (sig !== menuHeroSig || !previewRig) { menuHeroSig = sig; setPreviewModel(save.outfit, save.prestige); }
     if (previewRig) {
       previewRig.visible = true;
@@ -12799,7 +12819,7 @@
       animatePrestige(previewRig, t);
     }
     const k = crStage.on ? 1 - Math.exp(-dt * 8) : 1;
-    crStage.on = true;
+    crStage.on = true; crStage.frame = now;
     camera.up.set(0, 1, 0);
     camera.fov += (36 - camera.fov) * k;
     camera.updateProjectionMatrix();
@@ -14258,7 +14278,8 @@
   let wolfPin = { active:false, wolf:null, t:0, maxT:4.2, hp:45, maxHp:45, shotCD:0, recoil:0, savedWeap:0, savedThird:false, floorY:0 };
   let baseFogColor = 0x100824, baseFogDensity = 0.0082;
   let tornado = { state:'idle', timer:38, dur:20, warnT:0, x:18, z:-16, vx:-4.2, vz:3.6, windX:6.8, windZ:3.2, gustCD:0, fogLerp:0, group:null, core:null, rings:[], streaks:[], debris:[], windPts:null };
-  let clipBuffer = [], clipAccum = 0, bestHighlight = null, pendingEndUI = null;
+  const clipBuffer = new Array(72);
+  let clipNext = 0, clipCount = 0, clipAccum = 0, bestHighlight = null, pendingEndUI = null;
   let onlineMatchId = null;
   const pendingOnlineHits = new Map(), receivedOnlineHits = new Set(), confirmedKills = new Map();
   let highlight = { active:false, t:0, dur:4.6, framePos:0, climaxDone:false, camPos:null, focusPos:null, group:null, rigs:{}, grappleBeam:null, boomMesh:null, chatTimer:0, chatIdx:0, chatPool:[], peakViewers:42000 };
@@ -14686,11 +14707,14 @@
     // Phase 34: Schneller Vorab-Test gegen die Hüllbox des Strahls (große Maps mit >1500 Collidern) + durchsichtige Gitter überspringen
     const rEx = origin.x + dir.x * maxDist, rEy = origin.y + dir.y * maxDist, rEz = origin.z + dir.z * maxDist;
     const rX0 = Math.min(origin.x, rEx), rX1 = Math.max(origin.x, rEx), rY0 = Math.min(origin.y, rEy), rY1 = Math.max(origin.y, rEy), rZ0 = Math.min(origin.z, rEz), rZ1 = Math.max(origin.z, rEz);
-    for (let i=0;i<colliders.length;i++){
-      const c = colliders[i];
+    const boxes = rayColliders(origin, rEx, rEz);
+    let bestIndex = -1; // Bei Gleichstand gewinnt der Boden, danach die ursprüngliche Listenreihenfolge.
+    for (let i = 0; i < boxes.length; i++) {
+      const c = boxes[i];
       if (c.minY > rY1 || c.maxY < rY0 || c.minX > rX1 || c.maxX < rX0 || c.minZ > rZ1 || c.maxZ < rZ0 || c.noRay) continue;
       const r = rayAABBNormal(origin, dir, c);
-      if (r !== null && r.t < bestDist) {
+      if (r !== null && (r.t < bestDist || (r.t === bestDist && c.rayIndex < bestIndex))) {
+        bestIndex = c.rayIndex;
         bestDist = r.t; hitWall = true;
         hnx = r.nx; hny = r.ny; hnz = r.nz;
         hitDestWall = c.destRef || null; hitMover = !!c.mover;
@@ -19120,7 +19144,7 @@
     grp.add(arm);
   }
   function attachFirstPersonHands(root, style = 'twohand') {
-    if (bpStudio) return; // v0.25: Studio-Aufnahme zeigt nur die Waffe
+    if (bpStudio) return; // Studio und Shader-Warmup bauen nur die Waffe
     const st = rnStyleDef(save.runnerStyle).id;
     const p48Glove = p48FpGloveHex(); // Phase 48: Luxus-Handschuhe (STREET // DRIP · ICON)
     const mats = rnFpMats(p48Glove);
@@ -19637,6 +19661,7 @@
     }
     updatePlayCTA();
     if(mapGroup){ disposeObject3D(mapGroup); scene.remove(mapGroup); } mapGroup=new THREE.Group(); scene.add(mapGroup);
+    colGrid.src = null; colGrid.cells.length = colGrid.movers.length = colGrid.candidates.length = 0;
     colliders=[]; destructibleWalls=[]; jumpPads=[]; medkits=[]; aegisCells=[]; dynLights=[]; flyingCars=[]; drones=[]; broadcastCams=[]; rainPoints=null; trainMesh=null;
     p55Zips = []; // Phase 55
     v06ResetMap(); // v0.6: Hounds, Safe Zones, Vault, Speed-Strips der alten Map verwerfen (Meshes gehen mit mapGroup)
@@ -19653,6 +19678,10 @@
     gulagState.flagMesh = null; gulagState.flagBanner = null; gulagState.flagRing = null; gulagState.flagBeam = null; gulagState.pads = null;
     brState.spawns = []; brState.stairs = []; brState.lootSpots = []; brState.lightEntries = []; brState.hideSpots = []; brState.gaps = [];
     brState.floorGroups = []; brState.detailChunks = []; brState.openShafts = []; brState.houses = []; brState.doors = []; brState.nearDoor = null;
+    // Pro Aufzug teilen sich Kabine und Etagen genau dieses eigene Display.
+    for (const e of brState.elevators) {
+      if (e.tex && e.tex.image === e.cv) e.tex.dispose();
+    }
     brState.elevators = []; brState.nearElv = null; voxStop('leave'); // v0.31
     if (typeof clearBrZoneAndMonsters === 'function') clearBrZoneAndMonsters();
     if ($('metro-hud')) $('metro-hud').classList.add('hidden');
@@ -22252,8 +22281,6 @@
     laserDot=new THREE.Mesh(new THREE.SphereGeometry(.065,8,8), new THREE.MeshBasicMaterial({color:0x00ff66})); const ldg=makeGlowSprite(0x00ff66,.38,.9); laserDot.add(ldg); laserDot.userData.glow=ldg; laserDot.visible=false; scene.add(laserDot);
     scene.add(camera); buildMap(resolveMapForLaunch($('sel-map').value), true); if (($('sel-map').value || 'random') === 'random') randomPreview = currentMap; buildViewmodel();
     atmo.c1 = new THREE.Color(); atmo.c2 = new THREE.Color(); atmo.c3 = new THREE.Color();
-    try { for (const wi of [3, 8, 9, 10, 11, 12]) { buildViewmodel(wi); renderer.compile(scene, camera); } buildViewmodel(); } catch (e) {} // Neue Waffen vorwärmen (kein Hitch beim ersten Wechsel)
-    try { enfPrewarm(); } catch (e) {} // ENFORCER-Rig + SHREDDER-Viewmodel vorwaermen (kein Hitch beim Boss-Spawn)
     try { p52Prewarm(); } catch (e) {} // Phase 52: Elite-Looks, Rang-Items, Black-Ice-Kette & Elite-Finishes einmal vorkompilieren
     try { // Phase 55: Schwebe-Extras + Farn-/Forest-Materialien vorkompilieren
       const g = new THREE.Group(); g.position.y = -500;
@@ -22262,9 +22289,13 @@
       g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true })));
       scene.add(g); renderer.compile(scene, camera); scene.remove(g); disposeObject3D(g);
     } catch (e) {}
-    try { dismInit(); } catch (e) {} // Lethal-FX-Pool + Materialien vorallokieren (im Szenengraph, unsichtbar) -> kein Shader-Compile im Todesframe
+    try { dismInit(); koBoot.lethalFX = DISM.ready; } catch (e) {}
+    try {
+      while (shieldPool.length < 12) shieldPool.push(makeShieldShard());
+      koBoot.shield = true;
+    } catch (e) {}
     try { p61Prewarm(); } catch (e) {} // Phase 61: Faust-Viewmodel + Funken-Pool vorkompilieren (kein Hitch beim ersten Schlag)
-    try { renderer.compile(scene, camera); } catch (e) {} // Shader-Precompile beim Boot (kein Hitch beim ersten Match/Tod)
+    try { renderer.compile(scene, camera); koBoot.shaders = true; } catch (e) {}
     requestAnimationFrame(loop);
   }
 
@@ -22829,22 +22860,30 @@
       s.mesh.rotation.z += s.rz * rawDt;
     }
   }
+  const sparkPool = [];
+  function releaseSpark(s) {
+    if (scene) scene.remove(s.mesh);
+    sparkPool.push(s);
+  }
   function spawnSparks(pos,col,n=null){
     // Gezielte, glühende Cyberpunk-Funkenstreifen (geschwindigkeits-ausgerichtet, gecacht, 0 GPU-Leaks!)
     const maxPool = settings.gfx === 'low' ? 36 : (settings.gfx === 'med' ? 75 : 140);
     if (sparks.length >= maxPool) return;
     const baseK = Math.min(12, n || (settings.gfx === 'high' ? 6 : 3));
-    const k = Math.max(1, Math.round(baseK * getGfxSparkScale()));
+    const k = Math.min(maxPool - sparks.length, Math.max(1, Math.round(baseK * getGfxSparkScale())));
     if (!cachedSparkGeo) cachedSparkGeo = new THREE.BoxGeometry(.024, .26, .024);
     if (!sparkMatCache[col]) sparkMatCache[col] = new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, depthWrite:false });
     const m = sparkMatCache[col];
     for (let i = 0; i < k; i++) {
-      const x = new THREE.Mesh(cachedSparkGeo, m);
+      const s = sparkPool.pop() || { mesh: new THREE.Mesh(cachedSparkGeo, m) };
+      const x = s.mesh;
+      x.material = m;
       x.position.copy(pos);
       const vx = (Math.random() - .5) * 8.6, vy = Math.random() * 5.8 + 1.8, vz = (Math.random() - .5) * 8.6;
       x.rotation.set(Math.atan2(Math.hypot(vx, vz), vy), Math.atan2(vx, vz), 0);
       scene.add(x);
-      sparks.push({ mesh:x, vx, vy, vz, life:.38 });
+      s.vx = vx; s.vy = vy; s.vz = vz; s.life = .38;
+      sparks.push(s);
     }
   }
   // --- PHASE 22: RING-BUFFER SCHUSSLÖCHER (MAX 100 DECALS) & DESTRUKTIBLE WÄNDE ---
@@ -22923,7 +22962,7 @@
     for (let i = 0; i < pieces; i++) {
       if (gibs.length >= maxGibs) {
         const old = gibs.shift();
-        if (old && old.mesh) { scene.remove(old.mesh); if (old.mesh.geometry) old.mesh.geometry.dispose(); if (old.mesh.material) old.mesh.material.dispose(); }
+        if (old && old.mesh) releaseGib(old);
       }
       const sz = 0.24 + Math.random() * 0.28;
       const m = new THREE.Mesh(
@@ -23869,24 +23908,63 @@
   }
 
   // Phase 43: Die große BR-Map hat weit über 1000 Collider. Lauf-Kollisionen (32 Spieler + Monster) prüfen dort nur die Boxen
-  // der eigenen Rasterzelle. Reihenfolge bleibt erhalten, alle anderen Maps nutzen unverändert die volle Liste.
+  // der eigenen Rasterzelle. Lauf-Kollisionen auf anderen Maps nutzen weiterhin die volle Liste.
   // Aufbau bei Änderungen an der Liste (Tür, zerstörte Wand, neue Map); colGrid.src = null erzwingt ihn.
-  const colGrid = { src: null, len: -1, cells: [], cell: 5.5, org: BR_HALF + 5.5, n: Math.ceil((BR_HALF + 5.5) * 2 / 5.5) };
+  const colGrid = {
+    src: null, len: -1, cells: [], cell: 5.5, org: BR_HALF + 5.5, n: Math.ceil((BR_HALF + 5.5) * 2 / 5.5),
+    movers: [], candidates: [], stamp: 0
+  };
+  function colCell(v) {
+    return Math.max(0, Math.min(colGrid.n - 1, Math.floor((v + colGrid.org) / colGrid.cell)));
+  }
+  function ensureColGrid() {
+    const g = colGrid;
+    if (g.src === colliders && g.len === colliders.length) return g;
+    g.src = colliders; g.len = colliders.length;
+    g.cells = Array.from({ length: g.n * g.n }, () => []);
+    g.movers.length = 0;
+    const M = 1.4; // Rand für Körperradius und Wandlauf, auch an Zellgrenzen
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i], x1 = colCell(c.maxX + M), z1 = colCell(c.maxZ + M);
+      c.rayIndex = i; c.rayStamp = 0;
+      if (c.mover) g.movers.push(c);
+      if (c.mover && currentMap !== 'backrooms_complex') continue;
+      for (let gx = colCell(c.minX - M); gx <= x1; gx++)
+        for (let gz = colCell(c.minZ - M); gz <= z1; gz++) g.cells[gx * g.n + gz].push(c);
+    }
+    return g;
+  }
   function getNearColliders(x, z) {
     if (!running || currentMap !== 'backrooms_complex') return colliders;
-    const g = colGrid, cl = v => Math.max(0, Math.min(g.n - 1, Math.floor((v + g.org) / g.cell)));
-    if (g.src !== colliders || g.len !== colliders.length) {
-      g.src = colliders; g.len = colliders.length;
-      g.cells = Array.from({ length: g.n * g.n }, () => []);
-      const M = 1.4; // Rand: größter Körperradius + Wandlauf-Reichweite
-      for (let i = 0; i < colliders.length; i++) {
-        const c = colliders[i], x1 = cl(c.maxX + M), z1 = cl(c.maxZ + M);
-        for (let gx = cl(c.minX - M); gx <= x1; gx++) for (let gz = cl(c.minZ - M); gz <= z1; gz++) g.cells[gx * g.n + gz].push(c);
-      }
-    }
-    return g.cells[cl(x) * g.n + cl(z)] || colliders;
+    const g = ensureColGrid();
+    return g.cells[colCell(x) * g.n + colCell(z)] || colliders;
   }
 
+  // XZ-DDA über das ganze Segment. Randzellen umfassen auch den Bereich außerhalb des Rasters.
+  function rayColliders(o, ex, ez) {
+    if (!Number.isFinite(ex) || !Number.isFinite(ez) || !Number.isFinite(o.x) || !Number.isFinite(o.z)) return colliders;
+    const g = ensureColGrid(), out = g.candidates, stamp = ++g.stamp;
+    out.length = 0;
+    let x = colCell(o.x), z = colCell(o.z);
+    const endX = colCell(ex), endZ = colCell(ez), sx = Math.sign(endX - x), sz = Math.sign(endZ - z);
+    const dx = ex - o.x, dz = ez - o.z;
+    for (;;) {
+      const cell = g.cells[x * g.n + z];
+      for (let i = 0; i < cell.length; i++) {
+        const c = cell[i];
+        if (c.mover || c.rayStamp === stamp) continue;
+        c.rayStamp = stamp;
+        out.push(c);
+      }
+      if (x === endX && z === endZ) break;
+      const tx = x === endX ? Infinity : ((x + (sx > 0 ? 1 : 0)) * g.cell - g.org - o.x) / dx;
+      const tz = z === endZ ? Infinity : ((z + (sz > 0 ? 1 : 0)) * g.cell - g.org - o.z) / dz;
+      if (tx <= tz) x += sx;
+      if (tz <= tx) z += sz;
+    }
+    for (let i = 0; i < g.movers.length; i++) out.push(g.movers[i]);
+    return out;
+  }
   // --- WAFFEN-UPGRADE 1: FIREWORK-SHOTGUN (DOPPEL-EXPLOSION + SCHMELZENDE SLOW-ZONEN) ---
   function findFloorYAt(x, y, z) {
     let bestY = 0;
@@ -24370,20 +24448,38 @@
   function showWarn(t,d=1.4){ $('boss-warn').textContent=t; $('boss-warn').style.opacity=1; warnPopT=d; }
   function showHealFx(amt,lbl=null){ if(!lbl){me.hp=Math.min(me.maxHp,me.hp+amt);updateHpHUD();} $('heal-fx').style.opacity=1; setTimeout(()=>$('heal-fx').style.opacity=0,260); const p=$('heal-pop'); p.textContent=lbl||`+${amt} HP`; p.style.opacity=1; healPopT=.75; }
   function triggerKillHeal(){ showHealFx(25+(save.passives.vamp?15:0)); }
+  const shieldPool = [];
+  let shieldGeo = null;
+  function makeShieldShard() {
+    if (!shieldGeo) shieldGeo = new THREE.OctahedronGeometry(1, 0);
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .95 });
+    return { mesh: new THREE.Mesh(shieldGeo, mat), shield: true, radius: 1 };
+  }
+  function releaseGib(g) {
+    if (scene) scene.remove(g.mesh);
+    if (g.shield) {
+      if (shieldPool.length < 48) shieldPool.push(g);
+      else g.mesh.material.dispose();
+      return;
+    }
+    if (g.mesh.geometry) g.mesh.geometry.dispose();
+    if (g.mesh.material) g.mesh.material.dispose();
+  }
   function spawnShieldCrackFX(x, y, z, col = 0x38bdf8) {
     if (!scene) return;
     const baseY = Math.max(0.3, y - 0.35);
-    const cols = [col, 0xffffff, 0xfcee09];
     for (let i = 0; i < 12; i++) {
-      const c = cols[i % cols.length];
-      const sh = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.09 + Math.random() * 0.09, 0),
-        new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:0.95 })
-      );
-      sh.scale.set(1.4, 0.35, 1.1);
+      const g = shieldPool.pop() || makeShieldShard(), sh = g.mesh;
+      sh.material.color.set(i % 3 === 0 ? col : i % 3 === 1 ? 0xffffff : 0xfcee09);
+      g.radius = .09 + Math.random() * .09;
+      sh.rotation.set(0, 0, 0);
+      sh.scale.set(1.4, .35, 1.1).multiplyScalar(g.radius);
       sh.position.set(x + (Math.random() - .5) * 0.45, baseY + (Math.random() - .5) * 0.65, z + (Math.random() - .5) * 0.45);
       scene.add(sh);
-      gibs.push({ mesh:sh, vx:(Math.random()-.5)*13, vy:3.5 + Math.random()*6.5, vz:(Math.random()-.5)*13, rx:(Math.random()-.5)*18, ry:(Math.random()-.5)*18, rz:(Math.random()-.5)*18, life:1.25 });
+      g.vx = (Math.random() - .5) * 13; g.vy = 3.5 + Math.random() * 6.5; g.vz = (Math.random() - .5) * 13;
+      g.rx = (Math.random() - .5) * 18; g.ry = (Math.random() - .5) * 18; g.rz = (Math.random() - .5) * 18;
+      g.life = 1.25;
+      gibs.push(g);
     }
     spawnSparks(new THREE.Vector3(x, baseY, z), col, 10);
     spawnShockwave(x, baseY - 0.5, z, col, 14);
@@ -27279,6 +27375,7 @@
         if (docked && !sg.docked && !back && !dw.alive) { // neue Scheiben bei jeder Einfahrt am Grand Lotus
           dw.alive = true; dw.cracked = false; dw.hp = dw.maxHp; dw.group.visible = true;
           if (colliders.indexOf(dw.collider) < 0) colliders.push(dw.collider);
+          colGrid.src = null;
         }
       }
       if (docked && !sg.docked && running && Math.hypot(me.x - x, me.y - y, me.z - z) < 16) { tone(660, 660, .16, 'sine', .07); tone(880, 880, .24, 'sine', .07, .15); }
@@ -29304,6 +29401,7 @@
         if (idx >= 0) colliders.splice(idx, 1);
       });
       quakeState.boulderColliders = [];
+      colGrid.src = null;
     }
     if ($('quake-warn')) { $('quake-warn').classList.add('hidden'); $('quake-warn').classList.remove('active'); }
   }
@@ -29403,6 +29501,7 @@
           minZ: b.z - b.bd * 0.5, maxZ: b.z + b.bd * 0.5
         };
         colliders.push(colBox);
+        colGrid.src = null;
         quakeState.boulderColliders.push(colBox);
         spawnShockwave(b.x, b.y - b.bh * 0.45, b.z, 0xf97316, 12);
         spawnSparks(new THREE.Vector3(b.x, b.y, b.z), 0xfcee09, 12);
@@ -30501,28 +30600,47 @@
 
   // --- HOCHHAUS-BROADCAST END-HIGHLIGHT ("TRENDING CLIP") & RINGPUFFER ---
   function captureClipFrame(tSec) {
-    const snapActors = [];
-    Object.values(actors).forEach(a => {
-      if (a.hp <= 0) return;
-      snapActors.push({
-        id:a.id, x:a.x, y:a.y, z:a.z, yaw:a.yaw || 0, hp:a.hp,
-        outfit:a.outfit || 'runner', prestige:a.prestige || 'none',
-        team:a.team || 'red', plantStage:a.plantStage || 0, stunT:a.stunT || 0, dive:!!a.backDive
+    const f = clipBuffer[clipNext] || (clipBuffer[clipNext] = {
+      me: {}, actors: [], count: 0, tornado: {}, hook: {}, boom: {}, hasBoom: false
+    });
+    clipNext = (clipNext + 1) % clipBuffer.length;
+    clipCount = Math.min(clipCount + 1, clipBuffer.length);
+    f.t = tSec;
+    f.count = 0;
+    for (const id in actors) {
+      if (!Object.prototype.hasOwnProperty.call(actors, id)) continue;
+      const a = actors[id];
+      if (a.hp <= 0) continue;
+      const i = f.count++, s = f.actors[i] || (f.actors[i] = {});
+      s.id = a.id; s.x = a.x; s.y = a.y; s.z = a.z; s.yaw = a.yaw || 0; s.hp = a.hp;
+      s.outfit = a.outfit || 'runner'; s.prestige = a.prestige || 'none'; s.team = a.team || 'red';
+      s.plantStage = a.plantStage || 0; s.stunT = a.stunT || 0; s.dive = !!a.backDive;
+    }
+    const p = f.me;
+    p.x = me.x; p.y = me.y; p.z = me.z; p.yaw = me.yaw; p.dead = me.deadT > 0;
+    p.outfit = save.outfit; p.prestige = save.prestige; p.team = me.team; p.flipT = me.flipT; p.dive = me.diveT > 0;
+    p.grappling = grapple.active && !!grapple.pt;
+    if (p.grappling) { f.hook.x = grapple.pt.x; f.hook.y = grapple.pt.y; f.hook.z = grapple.pt.z; }
+    f.tornado.active = tornado.state === 'active'; f.tornado.x = tornado.x; f.tornado.z = tornado.z;
+    f.hasBoom = !!(boomerang.active && boomerang.mesh);
+    if (f.hasBoom) {
+      const b = boomerang.mesh.position;
+      f.boom.x = b.x; f.boom.y = b.y; f.boom.z = b.z;
+    }
+  }
+
+  function copyHighlightFrames() {
+    const frames = [];
+    for (let back = Math.min(68, clipCount); back > 0; back--) {
+      const f = clipBuffer[(clipNext + clipBuffer.length - back) % clipBuffer.length];
+      const actors = new Array(f.count);
+      for (let i = 0; i < f.count; i++) actors[i] = { ...f.actors[i] };
+      frames.push({
+        t: f.t, actors, me: { ...f.me, gpPt: f.me.grappling ? { ...f.hook } : null },
+        tornado: { ...f.tornado }, boom: f.hasBoom ? { ...f.boom } : null
       });
-    });
-    clipBuffer.push({
-      t: tSec,
-      me: {
-        x:me.x, y:me.y, z:me.z, yaw:me.yaw, dead:me.deadT > 0,
-        outfit:save.outfit, prestige:save.prestige, team:me.team, flipT:me.flipT, dive:me.diveT > 0,
-        grappling:grapple.active && !!grapple.pt,
-        gpPt:grapple.active && grapple.pt ? { x:grapple.pt.x, y:grapple.pt.y, z:grapple.pt.z } : null
-      },
-      actors: snapActors,
-      tornado: { active: tornado.state === 'active', x: tornado.x, z: tornado.z },
-      boom: (boomerang.active && boomerang.mesh) ? { x:boomerang.mesh.position.x, y:boomerang.mesh.position.y, z:boomerang.mesh.position.z } : null
-    });
-    if (clipBuffer.length > 72) clipBuffer.shift();
+    }
+    return frames;
   }
 
   function recordKillHighlight(info = {}) {
@@ -30564,11 +30682,8 @@
     const kz = typeof info.z === 'number' ? info.z : me.z;
 
     if (!bestHighlight || hype >= bestHighlight.hype) {
-      const frames = clipBuffer.slice(-68);
-      if (frames.length === 0) {
-        captureClipFrame(performance.now() * 0.001);
-        frames.push(clipBuffer[clipBuffer.length - 1]);
-      }
+      if (!clipCount) captureClipFrame(performance.now() * .001);
+      const frames = copyHighlightFrames();
       // Climax-Snapshot exakt am Kill-Moment anhängen
       const lastF = frames[frames.length - 1];
       frames.push({
@@ -31761,9 +31876,9 @@
     solarHazard = { state:'idle', timer:11.0, dmgTick:0 }; zeroGEventT = 0;
     if(boss&&boss.mesh&&!boss.enf){ disposeObject3D(boss.mesh); if(scene) scene.remove(boss.mesh); } if(boss&&boss.enf) enfHide(); boss=null;
     tracers.forEach(releaseTracer); tracers=[];
-    sparks.forEach(s=>{ if(scene) scene.remove(s.mesh); }); sparks=[];
+    sparks.forEach(releaseSpark); sparks.length = 0;
     empWaves.forEach(w=>{ if(scene) scene.remove(w.mesh); if(w.mesh.material) w.mesh.material.dispose(); }); empWaves=[];
-    gibs.forEach(g=>{ if(scene) scene.remove(g.mesh); if(g.mesh.geometry) g.mesh.geometry.dispose(); if(g.mesh.material) g.mesh.material.dispose(); }); gibs=[];
+    gibs.forEach(releaseGib); gibs=[];
     comicPopups.forEach(p=>{ if(scene) scene.remove(p.sprite); if(p.sprite.material) p.sprite.material.dispose(); }); comicPopups=[];
     moltenZones.forEach(z=>{ disposeObject3D(z.mesh); if(scene) scene.remove(z.mesh); }); moltenZones=[]; pendingFireworks=[];
     holoShields.forEach(s=>{ disposeObject3D(s.mesh); if(scene) scene.remove(s.mesh); }); holoShields=[];
@@ -35669,17 +35784,26 @@
     muzzleLight = new THREE.PointLight(0xff2424, 0, 10); muzzleLight.position.copy(muzzlePoint.position); weaponRoot.add(muzzleLight);
     weaponRoot.position.set(.24, -.22, -.45); camera.add(weaponRoot);
   }
-  function enfPrewarm() { // Boot: Rig + Minigun-Viewmodel einmal sichtbar rendern -> Geometrie-Upload & Shader jetzt, nicht beim Spawn
-    if (!scene || !camera || !renderer) return;
-    if (!enfRig) enfRig = makeEnforcerRig();
-    if (enfRig.parent !== scene) scene.add(enfRig);
-    camera.updateMatrixWorld(true);
-    const d = new THREE.Vector3(); camera.getWorldDirection(d);
-    enfRig.position.copy(camera.position).addScaledVector(d, 7); enfRig.position.y -= 1.5; enfRig.visible = true;
-    buildShredderViewmodel();
-    renderer.compile(scene, camera); renderer.render(scene, camera);
-    enfRig.visible = false; enfRig.position.set(0, -500, 0);
-    buildViewmodel();
+  // Nach dem ersten gezeichneten Menübild jeweils nur eine Variante vorbereiten.
+  const weaponWarmups = [3, 8, 9, 10, 11, 12, SHRED_IDX];
+  let nextWeaponWarmup = 0, warmupPending = false;
+  function scheduleWeaponWarmup() {
+    if (warmupPending || running || document.hidden || nextWeaponWarmup >= weaponWarmups.length) return;
+    warmupPending = true;
+    const run = () => {
+      warmupPending = false;
+      if (running || document.hidden || studioOn() || victoryOpen) return;
+      const i = weaponWarmups[nextWeaponWarmup++];
+      try {
+        if (i === SHRED_IDX && !enfRig) {
+          enfRig = makeEnforcerRig();
+          enfRig.visible = false; enfRig.position.set(0, -500, 0); scene.add(enfRig);
+        }
+        buildTemporaryWeapon(i, true);
+      } catch (e) { console.warn('[FLEXSTAX] Weapon warmup', i, e); }
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 350 });
+    else requestAnimationFrame(run);
   }
   function enfBanner(tk, sk, vars, ms = 3600) {
     const el = $('enf-banner'); if (!el) return;
@@ -36024,7 +36148,7 @@
     resetMetroTrain();
     lobbyOpen=false; shopOpen=false; victoryOpen=false; lastMatchWasGulag=!!gulagMode; me.emote=''; me.emoteWheelOpen=false; me.griddy=false; me.iceFlex=false; me.flexCamLerp=0; updateEmoteUI();
     me.lives=4; me.medkits=bossMode?1:0; me.streak=0; me.bestStreak=0; me.streakCrowns=0;
-    matchKills=0; matchBestDroneSurf=0; matchSeasonXP=0; matchMasteryUnlocks=[]; matchFame=30; tacScannerT=0; tacDropCD={shield:0,ammo:0,scanner:0}; matchFirstBloodDone=false; matchNewNick=''; matchEarnedNick=''; resetMatchRewardLedger(); clipBuffer=[]; clipAccum=0; bestHighlight=null; pendingEndUI=null; clearComicImpact();
+    matchKills=0; matchBestDroneSurf=0; matchSeasonXP=0; matchMasteryUnlocks=[]; matchFame=30; tacScannerT=0; tacDropCD={shield:0,ammo:0,scanner:0}; matchFirstBloodDone=false; matchNewNick=''; matchEarnedNick=''; resetMatchRewardLedger(); clipNext=clipCount=0; clipAccum=0; bestHighlight=null; pendingEndUI=null; clearComicImpact();
     onlineMatchId = isOnline && !PL.on ? PL.meta?.matchId : null;
     pendingOnlineHits.clear(); receivedOnlineHits.clear(); confirmedKills.clear();
     gulagState.pendingRound = 0;
@@ -36095,7 +36219,7 @@
     elvReset(); voxReset(); // v0.31
     pendingBurst = null; resetFrameStats();
     captureUI.start = performance.now(); hideCaptureStamp();
-    running=true; lxMatchStart(); p56Start(); resetChatUI(); showOnboardTip(); p47Setup(); p49StartMatch(); p57MatchStart(); try { p58MatchStart(); } catch (e) {} p60.pk = false; setTimeout(p59Prewarm, 300); p51BurstReset(); updateFlowLabHUD(); updateBrHUD(); if (battleRoyaleMode) { updateWeapLabel(); updateBarricadeHUD(); } syncTouchVisibility(); renderChaosHudBadges();
+    running=true; lxMatchStart(); p56Start(); resetChatUI(); showOnboardTip(); p47Setup(); p49StartMatch(); p57MatchStart(); try { p58MatchStart(); } catch (e) {} p60.pk = false; scheduleKoWarmup(); p51BurstReset(); updateFlowLabHUD(); updateBrHUD(); if (battleRoyaleMode) { updateWeapLabel(); updateBarricadeHUD(); } syncTouchVisibility(); renderChaosHudBadges();
     p61U.lockedInMatch = document.pointerLockElement === $('game-canvas'); // Phase 61: verspätetes Unlock-Event des Vor-Matches darf keine Pause öffnen
     if (p61T.on) p61TutPlaced(); // Phase 61: TRAINING // 00 – Spawn an Checkpoint 1, Sektor-Label, Tutorial-HUD
     const actChaos = CHAOS_RULE_DEFS.filter(r => isChaosActive(r.id));
@@ -36373,22 +36497,35 @@
     return (bpStudioMats = { body, grip: std(0x23272f, .62, .35, 1.9), metal: std(0x9aa2af, .3, .92, 2.4), red, glass });
   }
   // Baut das echte Modell mit Werks-Finish, ohne das aktive Viewmodel oder Loadout anzufassen
-  function bpBuildModel(i) {
+  function bpBuildModel(i) { return buildTemporaryWeapon(i, false); }
+
+  function buildTemporaryWeapon(i, warmup) {
     const keep = [weaponRoot, magMesh, muzzlePoint, laserEmitter, muzzleFlashMesh, muzzleLight, fpAmmoBar, fpSpinCore, fpLeftHand, fpWatchSparkle, fpWatchRotor, fpMasteryMat, fpMasteryKind, magBasePos, fpBoom, rlP];
     const lz = laserLine ? [laserLine.visible, laserDot.visible, laserLine.material.color.getHex(), laserDot.material.color.getHex(), laserDot.userData.glow ? laserDot.userData.glow.material.color.getHex() : 0] : null;
-    const w = wmW(i), eq = w ? w.eq : '', lo = loadout;
+    const w = warmup ? null : wmW(i), eq = w ? w.eq : '', lo = loadout;
+    const barrels = shred.vmBarrels, active = weaponRoot, attached = active && active.parent === camera;
     let root = null;
     try {
       bpStudio = true; weaponRoot = null; rlP = {};
-      loadout = Object.assign({}, lo, { sight: 'iron', muzzle: 'none', mag: 'std', grip: 'none', laser: 'none' });
-      if (w) w.eq = 'graphite';
-      buildViewmodelMesh(i);
+      if (warmup) {
+        if (attached) camera.remove(active);
+      } else {
+        loadout = Object.assign({}, lo, { sight: 'iron', muzzle: 'none', mag: 'std', grip: 'none', laser: 'none' });
+        if (w) w.eq = 'graphite';
+      }
+      if (warmup && i === SHRED_IDX) buildShredderViewmodel();
+      else buildViewmodelMesh(i);
+      if (warmup) { renderer.compile(scene, camera); return; }
       root = weaponRoot;
     } finally {
-      if (weaponRoot) camera.remove(weaponRoot);
+      const temp = weaponRoot;
+      if (temp) camera.remove(temp);
+      if (warmup && attached) camera.add(active);
+      shred.vmBarrels = barrels;
       bpStudio = false; loadout = lo; if (w) w.eq = eq;
       [weaponRoot, magMesh, muzzlePoint, laserEmitter, muzzleFlashMesh, muzzleLight, fpAmmoBar, fpSpinCore, fpLeftHand, fpWatchSparkle, fpWatchRotor, fpMasteryMat, fpMasteryKind, magBasePos, fpBoom, rlP] = keep;
       if (lz) { laserLine.visible = lz[0]; laserDot.visible = lz[1]; laserLine.material.color.setHex(lz[2]); laserDot.material.color.setHex(lz[3]); if (laserDot.userData.glow) laserDot.userData.glow.material.color.setHex(lz[4]); }
+      if (warmup && temp) disposeObject3D(temp);
     }
     root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
     return root;
@@ -37464,6 +37601,10 @@
   if ($('spec-leave')) $('spec-leave').onclick = () => leaveBrSpectate();
 
   function triggerElimination(byName, isHead) {
+    if (koStats && !koStats.at) {
+      koStats.at = performance.now();
+      koStats.atDeath = { ...koBoot, plates: koStats.plates, portrait: koStats.portrait };
+    }
     clearActivePlayerStates();
     resetStyleMeter();
     me.deadMax = (currentMap === 'metro' && !bossMode && !flowLabMode) ? 8.0 : 2.65;
@@ -37495,12 +37636,21 @@
     if (koEl) {
       koEl.className = bannerCls;
       if ($('ko-title')) { $('ko-title').textContent = bannerTxt; $('ko-title').dataset.text = bannerTxt; }
-      if ($('ko-banner')) { $('ko-banner').style.animation = 'none'; void $('ko-banner').offsetWidth; $('ko-banner').style.animation = ''; }
-      if ($('ko-flash')) { $('ko-flash').classList.remove('pop'); void $('ko-flash').offsetWidth; $('ko-flash').classList.add('pop'); }
     }
     $('ko-by').textContent = p55L(`ELIMINATED BY ${cleanKiller.toUpperCase()} // ${cause}`, `ELIMINIERT VON ${cleanKiller.toUpperCase()} // ${cause}`);
     $('game-canvas').classList.add('ko-cam');
-    p49ShowKillCard(cleanKiller, isHead); // Phase 49: Magazin-Kill-Card (+ Killer-Cam 2.8s), danach normaler Death-Screen / Co-Cast / Zuschauer
+    const banner = koEl && $('ko-banner'), flash = koEl && $('ko-flash');
+    if (banner) banner.style.animation = 'none';
+    if (flash) flash.classList.remove('pop');
+    const card = p49ShowKillCard(cleanKiller, isHead);
+    // Ein gemeinsamer Layout-Durchlauf für alle K.O.-Animationen.
+    void document.body.offsetWidth;
+    if (banner) banner.style.animation = '';
+    if (flash) flash.classList.add('pop');
+    if (card) {
+      card.el.classList.add('in');
+      if (card.stamp) card.stamp.classList.add('hit');
+    }
     kcamLethalSelf(rawBy);
     hitstopT = 0.075;
     camShake=.46; rumble(380,.9,.95); SFX.ko();
@@ -40152,15 +40302,20 @@
     if (cv) p49DrawGearArt(cv, f); // sofort leichte Grafik; die GPU-Snapshot-Variante läuft entkoppelt (kein Stall im Todesframe)
     if (cv && a && a.mesh) setTimeout(() => { try { if (a.mesh && !el.classList.contains('hidden')) p49Snapshot(a, cv); } catch (e) {} }, 150);
     const ko = $('ko-overlay'); if (ko) ko.classList.add('p49-kc-on');
-    el.classList.remove('hidden', 'out', 'in'); void el.offsetWidth; el.classList.add('in');
+    el.classList.remove('hidden', 'out', 'in');
     clearTimeout(p49.kcT); clearTimeout(p49.kcT2);
     const hold = kOn ? kcam.dur * 1000 : 2000; // Killer-Cam: Karte bleibt unten links bis zum Ende der 2.8s
     p49.kcT = setTimeout(() => { el.classList.add('out'); if (ko) ko.classList.remove('p49-kc-on'); }, selfK && kOn ? kcam.dur * 1000 : hold); // danach: Death-Screen / Co-Cast / Zuschauer
     p49.kcT2 = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('in', 'out'); }, hold + 280);
     const kbar = el.querySelector('.p49-kc-bar i'); if (kbar) kbar.style.animation = kOn ? 'p49Drain ' + kcam.dur + 's linear forwards' : '';
     const krk = $('p49-kc-rank'); if (krk) { if (rankCtx) { krk.textContent = 'RANKED · ' + rankName(rankTierIdx(rankData(rankCtx.key).rp)); krk.classList.remove('hidden'); } else krk.classList.add('hidden'); }
-    const kst = $('p49-kc-stamp'); if (kst) { if (selfK) { kst.textContent = i18nT('kc.selfKo'); kst.classList.remove('hidden', 'hit'); void kst.offsetWidth; kst.classList.add('hit'); } else kst.classList.add('hidden'); }
+    const kst = $('p49-kc-stamp');
+    if (kst) {
+      if (selfK) { kst.textContent = i18nT('kc.selfKo'); kst.classList.remove('hidden', 'hit'); }
+      else kst.classList.add('hidden');
+    }
     try { p52FillKillCard(el, selfK ? getMyDrip() : (a ? (a.drip || p49BotDrip(a.name)) : null)); } catch (e) {}
+    return { el, stamp: selfK && kst };
   }
   // Phase 52: Rang-Item-Zeile + BLACK-CARD-Rahmen auf der Magazin-Kill-Card
   function p52FillKillCard(el, dr) {
@@ -40189,12 +40344,23 @@
     if (p49RigFlex(m).arch !== 'heavy' && u.watchFocus) { u.watchFocus.getWorldPosition(look); look.lerp(chest, .5); } else look.copy(chest);
     cam.position.copy(look).addScaledVector(fwd, 1.7).addScaledVector(side, .45); cam.position.y += .12;
     cam.lookAt(look); cam.updateMatrixWorld(true);
-    const vis = m.visible; m.visible = true;
-    const prevRT = renderer.getRenderTarget ? renderer.getRenderTarget() : null;
-    renderer.setRenderTarget(p49.rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(prevRT);
-    m.visible = vis;
-    const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(p49.rt, 0, 0, w, h, px);
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), dd = img.data;
+    const ctx = cv.getContext('2d');
+    if (!p49.snapImage || p49.snapImage.width !== w || p49.snapImage.height !== h) {
+      p49.rt.setSize(w, h);
+      cam.aspect = w / h; cam.updateProjectionMatrix();
+      p49.snapPixels = new Uint8Array(w * h * 4);
+      p49.snapImage = ctx.createImageData(w, h);
+    }
+    const px = p49.snapPixels, img = p49.snapImage, dd = img.data;
+    const vis = m.visible, prevRT = renderer.getRenderTarget();
+    try {
+      m.visible = true;
+      renderer.setRenderTarget(p49.rt); renderer.clear(); renderer.render(scene, cam);
+      renderer.readRenderTargetPixels(p49.rt, 0, 0, w, h, px);
+    } finally {
+      m.visible = vis;
+      renderer.setRenderTarget(prevRT);
+    }
     let sum = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const si = ((h - 1 - y) * w + x) * 4, di = (y * w + x) * 4;
@@ -40212,14 +40378,17 @@
   function p59Compile() { // Namensschilder entstehen erst beim ersten Sichtkontakt -> je eins (Team/Gegner) bauen und kompilieren
     // NICHT entsorgen: Three.js gibt ein Programm frei, sobald das letzte Material damit disposed wird
     if (!p59Plates) { p59Plates = new THREE.Group(); p59Plates.position.y = -500; p59Plates.add(buildNameplate({ name: 'A' }, true, true), buildNameplate({ name: 'B' }, false, true)); }
-    scene.add(p59Plates); renderer.compile(scene, camera); scene.remove(p59Plates);
+    scene.add(p59Plates);
+    try { renderer.compile(scene, camera); } finally { scene.remove(p59Plates); }
   }
-  function p59Prewarm() {
-    if (!running || !renderer || !scene) return;
-    try { p59Compile(); } catch (e) {}
-    const a = Object.values(actors).find(x => x && x.mesh), art = $('p49-kc-art'); if (!a || !art) return;
+  function p59Prewarm(stats) {
+    if (stats !== koStats || !running || !renderer || !scene) return;
+    try { p59Compile(); stats.plates = 'ok'; } catch (e) { stats.plates = 'failed'; }
+    const a = Object.values(actors).find(x => x && x.mesh), art = $('p49-kc-art');
+    if (!a || !art) { stats.portrait = 'skipped'; return; }
     const cv = document.createElement('canvas'); cv.width = art.width; cv.height = art.height;
-    try { p49Snapshot(a, cv); } catch (e) {} // Render-Target + Readback schon im Countdown anlegen
+    try { stats.portrait = p49Snapshot(a, cv) ? 'ok' : 'empty'; }
+    catch (e) { stats.portrait = 'failed'; }
   }
   function p49DrawGearArt(cv, f) {
     const x = cv.getContext('2d'), w = cv.width, h = cv.height;
@@ -42001,6 +42170,12 @@
 
   // --- HAUPTSCHLEIFE ---
   let lastT=performance.now(), netAccum=0, netBotTick=0, lobbyHb=0;
+  const koBoot = { lethalFX: false, shaders: false, shield: false };
+  let koStats = null;
+  function scheduleKoWarmup() {
+    koStats = { at: 0, maxMs: 0, plates: 'pending', portrait: 'pending', logged: false };
+    setTimeout(p59Prewarm, 300, koStats);
+  }
   let fpsFrames=0, fpsAccum=0, fpsDisplay='–', netHudAccum=0, worstFrameMs=0, fpsLast=null;
   function resetFrameStats() {
     fpsLast = null;
@@ -42014,6 +42189,16 @@
     fpsLast = now;
     if (prev === null || now <= prev) return;
     const elapsed = now - prev;
+    // Ungeklemmte RAF-Abstände inklusive Hitstop und verzögertem Portrait.
+    if (koStats && koStats.at && !koStats.logged) {
+      if (prev < koStats.at + 1000) koStats.maxMs = Math.max(koStats.maxMs, elapsed);
+      if (now >= koStats.at + 1000) {
+        koStats.logged = true;
+        console.info('[FLEXSTAX] First KO (+1s)', {
+          longestFrameMs: +koStats.maxMs.toFixed(2), warmupAtKO: koStats.atDeath
+        });
+      }
+    }
     worstFrameMs = Math.max(worstFrameMs, elapsed);
     fpsFrames++;
     fpsAccum += elapsed;
@@ -42512,9 +42697,14 @@
         if (diveCombo && !me.diveHeld) startBackDive();
         me.diveHeld = diveCombo;
         if (me.diveCD > 0) me.diveCD = Math.max(0, me.diveCD - rawDt);
-        if ($('hud-dive')) {
-          $('hud-dive').classList.toggle('hidden', !(me.diveCD > 0));
-          if (me.diveCD > 0) $('hud-dive').textContent = `🤸 DIVE ${me.diveCD.toFixed(1)}s`;
+        const diveChip = $('hud-dive');
+        if (diveChip) {
+          const active = me.diveCD > 0;
+          if (diveChip.classList.contains('hidden') === active) diveChip.classList.toggle('hidden', !active);
+          if (active && diveVisible) {
+            const label = `🤸 DIVE ${me.diveCD.toFixed(1)}s`;
+            if (diveChip.textContent !== label) diveChip.textContent = label;
+          }
         }
         const wantsSprint = (mz < -0.45 || (touchSprint && mz < 0.3)) && (settings.autoSprint || sprintKey) && !(me.fallSlowT > 0);
         if (wantsSprint && me.crouching && canStandUpAt(me.x, me.y - 1.7, me.z) && !ctrlHeld) {
@@ -42787,13 +42977,13 @@
             if (vmAnim.hitKickT <= 0) { chEl.classList.remove('hit', 'head'); }
           }
         }
-        const gChip = $('hud-grapple-cd');
+        const gChip = hookVisible && $('hud-grapple-cd');
         if (gChip) {
-          const finOk = canBoomerangFinish();
-          const hk = getActionKey('hook');
-          if (finOk) { gChip.textContent = `⚔️ [${hk}] FINISHER!`; gChip.classList.remove('cd'); }
-          else if (grapple.cd > 0) { gChip.textContent = `HOOK [${getActionKey('grapple')}] ${grapple.cd.toFixed(1)}s`; gChip.classList.add('cd'); }
-          else { gChip.textContent = `HOOK [${getActionKey('grapple')}] ${settings.lang === 'de' ? 'BEREIT' : 'READY'}`; gChip.classList.remove('cd'); }
+          const finOk = canBoomerangFinish(), cooling = !finOk && grapple.cd > 0;
+          const label = finOk ? `⚔️ [${getActionKey('hook')}] FINISHER!`
+            : `HOOK [${getActionKey('grapple')}] ${cooling ? grapple.cd.toFixed(1) + 's' : settings.lang === 'de' ? 'BEREIT' : 'READY'}`;
+          if (gChip.textContent !== label) gChip.textContent = label;
+          if (gChip.classList.contains('cd') !== cooling) gChip.classList.toggle('cd', cooling);
         }
         if(me.sliding){me.slideT-=rawDt;if(me.slideT<=0)me.sliding=false;}
         // Phase 42: ausgerüstete Slide-Spur (Back-Dive erzeugt sie in updateBackDive)
@@ -43589,7 +43779,7 @@
         previewGroup.visible = true; if(lobbyStage) lobbyStage.visible=false; if(victoryStage) victoryStage.visible=false;
         const props = ensureMenuHeroProps(); if (props) props.visible = true; previewPedVis(false);
         wnSnowTick(props, rawDt, tSec); // v0.21: nur im Lobby-Hero
-        const sig = save.outfit + '|' + save.prestige + '|' + save.runnerStyle + '|' + save.jewelry + '|' + save.bodyFrame + '|' + save.headgear;
+        const sig = menuRunnerSignature();
         if (sig !== menuHeroSig || !previewRig) { menuHeroSig = sig; setPreviewModel(save.outfit, save.prestige); }
         if (previewRig && !deliverySeq.active) previewRig.visible = true; // Runner darf nie unsichtbar im Lobby-Hero hängen bleiben
         if (previewRig) {
@@ -43645,7 +43835,17 @@
         tracers.splice(i,1);
       }
     }
-    for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=rawDt;s.vy-=18*rawDt;s.mesh.position.x+=s.vx*rawDt;s.mesh.position.y+=s.vy*rawDt;s.mesh.position.z+=s.vz*rawDt;s.mesh.rotation.set(Math.atan2(Math.hypot(s.vx,s.vz),s.vy),Math.atan2(s.vx,s.vz),0);if(s.life<=0){scene.remove(s.mesh);sparks.splice(i,1);}}
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= rawDt; s.vy -= 18 * rawDt;
+      s.mesh.position.x += s.vx * rawDt; s.mesh.position.y += s.vy * rawDt; s.mesh.position.z += s.vz * rawDt;
+      s.mesh.rotation.set(Math.atan2(Math.hypot(s.vx, s.vz), s.vy), Math.atan2(s.vx, s.vz), 0);
+      if (s.life <= 0) {
+        releaseSpark(s);
+        sparks[i] = sparks[sparks.length - 1];
+        sparks.pop();
+      }
+    }
     if (shellPool.length) updateShellCasings(rawDt);
     for(let i=empWaves.length-1;i>=0;i--){const w=empWaves[i];w.age+=rawDt;const s=1+w.age*(w.maxScale||24);w.mesh.scale.set(s,s,1);w.mesh.material.opacity=Math.max(0,.88-w.age*1.55);if(w.age>.58){scene.remove(w.mesh);if(w.mesh.material)w.mesh.material.dispose();empWaves.splice(i,1);}}
     if (grapple.cd > 0) grapple.cd = Math.max(0, grapple.cd - rawDt);
@@ -43909,8 +44109,8 @@
       g.mesh.position.x += g.vx * rawDt; g.mesh.position.y += g.vy * rawDt; g.mesh.position.z += g.vz * rawDt;
       if (g.mesh.position.y < .15) { g.mesh.position.y = .15; g.vy = Math.abs(g.vy) * .52; g.vx *= .78; g.vz *= .78; }
       g.mesh.rotation.x += g.rx * rawDt; g.mesh.rotation.y += g.ry * rawDt; g.mesh.rotation.z += g.rz * rawDt;
-      if (g.life < .5) g.mesh.scale.setScalar(Math.max(.01, g.life * 2));
-      if (g.life <= 0) { scene.remove(g.mesh); if (g.mesh.geometry) g.mesh.geometry.dispose(); if (g.mesh.material) g.mesh.material.dispose(); gibs.splice(i, 1); }
+      if (g.life < .5) g.mesh.scale.setScalar(Math.max(.01, g.life * 2) * (g.shield ? g.radius : 1));
+      if (g.life <= 0) { releaseGib(g); gibs.splice(i, 1); }
     }
     for (let i = customBolts.length - 1; i >= 0; i--) {
       const cb = customBolts[i]; cb.age += rawDt;
@@ -43937,8 +44137,12 @@
     v17Tick(rawDt); // v0.17: Hitmarker & Schadensrichtung
     dnumTick(rawDt); // v0.3: Schadenszahlen auf die aktuelle Kamera projizieren
     voxRender();
+    if (nextWeaponWarmup < weaponWarmups.length) scheduleWeaponWarmup();
     if (wm.stage) { if (wmStageOn()) wmStageCopy(); else wm.stage = false; } // v0.23: Live-Bild ins Loadout-Panel
-    if (crStage.on) { if (crStageOn()) crStageCopy(); else crStage.on = false; } // v0.35: Live-Bild ins Career-Showcase-Panel
+    if (crStage.on) {
+      if (crStage.frame !== now) crStage.on = false;
+      else if (!document.hidden && previewVisible) crStageCopy();
+    }
     if (p58.snapReq) p58AfterRender(); // Phase 58: Foto im selben Frame aus dem frisch gerenderten Bild
   }
 })();
