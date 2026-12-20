@@ -339,6 +339,12 @@
     }).then(res => !!(res && res.committed)).catch(() => true);
   }
 
+  // One event per shot, independent of pellet count and hit confirmation.
+  function sendShot(a, b, col, byId, byTeam, weaponId, quiet = false, tracerId = '', variant = '') {
+    sendEvent({ t: 'shot', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z,
+      col, byId, byTeam, weaponId, quiet, tracerId, variant });
+  }
+
   function sendEvent(ev) {
     if (!roomRef || !myId) return;
     const payload = Object.assign({}, ev, { from: myId, ts: serverNow() });
@@ -621,6 +627,7 @@
     claimBrCube,
     serverNow,
     sendEvent,
+    sendShot,
     leaveRoom,
     measurePing,
     getPingMs: () => lastPingMs,

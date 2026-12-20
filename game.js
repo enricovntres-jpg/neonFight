@@ -503,8 +503,31 @@
   let settings = makeDefaultSettings();
   // ---- TRAILER / CLIP-CAPTURE MODE (hidden; only with ?trailer=1) ----
   const TRAILER_MODE = new URLSearchParams(window.location.search).get('trailer') === '1';
-  const TR_DMG_OUT = TRAILER_MODE ? 2.2 : 1; // player damage multiplier
-  const TR_DMG_IN = TRAILER_MODE ? 0.25 : 1; // incoming bot damage multiplier
+  let trailerProfile = null;
+  function trailerBonuses() {
+    return !!trailerProfile && running && !isOnline && !rankCtx;
+  }
+  function beginTrailerProfile() {
+    if (!TRAILER_MODE || isOnline || rankCtx || trailerProfile) return;
+    // Finish pending real writes before swapping in disposable match data.
+    if (persistTimer) { clearTimeout(persistTimer); persistNow(); }
+    if (wm.saveT) wmFlush();
+    if (nw.saveT) nwFlush();
+    if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; syncCloudAccountNow(); }
+    const real = { save, loadout, weapons: wm.d, news: nw.d, vault: LX.v };
+    const copy = JSON.parse(JSON.stringify(real));
+    trailerProfile = real;
+    save = copy.save; loadout = copy.loadout;
+    wm.d = copy.weapons; nw.d = copy.news; LX.v = copy.vault;
+  }
+  function discardTrailerProfile() {
+    if (!trailerProfile) return;
+    save = trailerProfile.save; loadout = trailerProfile.loadout;
+    wm.d = trailerProfile.weapons; nw.d = trailerProfile.news; LX.v = trailerProfile.vault;
+    trailerProfile = null;
+    wmMatchStart();
+    updateMenuProfileBar(); updateGulagStreakUI(); rankRefreshUI();
+  }
   if (TRAILER_MODE) console.info('[FLEXSTAX//07] TRAILER MODE ACTIVE (?trailer=1)');
   const RANK_TIERS = [
     { n: 'BRONZE', min: 0, c: '#b0703a' }, { n: 'SILVER', min: 100, c: '#c3c9d4' }, { n: 'GOLD', min: 250, c: '#f2c230' },
@@ -1330,7 +1353,7 @@
   ];
   function renderLeaderboard() {
     const myLg = getMyRankLeague(), mine = lbName(save.name).toUpperCase();
-    if (mine.length >= 2) upsertLB({name:save.name, crowns:save.totalCrowns, bestStreak:save.bestStreakAllTime, fame:save.fame, kills:save.totalKills, bestStyleRank:save.bestStyleRank, league:myLg.id, prestige:save.prestige, ogBadge:!!(save.season1&&save.season1.ogBadge), avatarId:p60Mine(), npc:false});
+    if (!trailerProfile && mine.length >= 2) upsertLB({name:save.name, crowns:save.totalCrowns, bestStreak:save.bestStreakAllTime, fame:save.fame, kills:save.totalKills, bestStyleRank:save.bestStyleRank, league:myLg.id, prestige:save.prestige, ogBadge:!!(save.season1&&save.season1.ogBadge), avatarId:p60Mine(), npc:false});
     const num = v => { v = Math.max(0, Math.round(Number(v) || 0)); return v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v.toLocaleString('en-US'); };
     const ico = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
     const rkB = rkBest(); // v0.29: höchster Ranked-Modus
@@ -1377,6 +1400,7 @@
   };
 
   function syncCloudLeaderboard() {
+    if (trailerProfile) return;
     if (window.NeonNet && firebaseReady && save.name && save.name.length >= 2) {
       const lg = getMyRankLeague();
       window.NeonNet.submitLeaderboard({
@@ -1798,6 +1822,7 @@
     }
   }
   async function syncCloudAccountNow() {
+    if (trailerProfile) return;
     if (!cloudAuth || !cloudAuth.username || !cloudAuth.pwHash || !window.NeonNet) return;
     updateAccountBarUI('syncing');
     const res = await window.NeonNet.saveCloudAccount(cloudAuth.username, cloudAuth.pwHash, { save, loadout, settings });
@@ -1805,6 +1830,7 @@
     else updateAccountBarUI('offline', (res && !res.offline && res.error) || i18nT('sys.local'));
   }
   function scheduleCloudSync() {
+    if (trailerProfile) return;
     if (!cloudAuth || !cloudAuth.username || !cloudAuth.pwHash) return;
     if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => { cloudSyncTimer = null; syncCloudAccountNow(); }, 1200);
@@ -1851,11 +1877,12 @@
   }
   let persistTimer = null;
   const persist = () => { // deferred: keeps localStorage/Firebase writes out of the death/hit frame
-    if (persistTimer) return;
+    if (trailerProfile || persistTimer) return;
     persistTimer = setTimeout(persistNow, 150);
   };
   addEventListener('pagehide', () => { if (persistTimer) { clearTimeout(persistTimer); persistNow(); } });
   function persistNow() {
+    if (trailerProfile) return;
     persistTimer = null;
     checkRankedUnlocks();
     try { p52MirrorSave(); } catch (e) {}
@@ -2445,11 +2472,12 @@
     { c: 'streak', h: 'x7 BOOMERANG STREAK', s: '@SHARD_99 · RETRO ZERO-G · NO RELOADS' }
   ];
   const nw = { d: null, open: false, tab: 'all', saveT: 0, match: 0, strk: 0, cyc: 0, cycAt: 0, sig: '' };
-  function nwSave() { // gebündelt: kein localStorage-Zugriff im Kill-Frame
+  function nwSave() {
+    if (trailerProfile) return;
     if (nw.saveT) return;
     nw.saveT = setTimeout(nwFlush, 250);
   }
-  function nwFlush() { clearTimeout(nw.saveT); nw.saveT = 0; try { if (nw.d) localStorage.setItem(NW_KEY, JSON.stringify(nw.d)); } catch (e) {} }
+  function nwFlush() { clearTimeout(nw.saveT); nw.saveT = 0; try { if (!trailerProfile && nw.d) localStorage.setItem(NW_KEY, JSON.stringify(nw.d)); } catch (e) {} }
   addEventListener('pagehide', () => { if (nw.saveT) nwFlush(); });
   function nwData() {
     const now = Date.now();
@@ -3142,7 +3170,7 @@
     return v;
   }
   function lxV() { return LX.v || (LX.v = lxLoad()); }
-  function lxSave() { try { localStorage.setItem('stax_luxury_vault_v1', JSON.stringify(lxV())); } catch (e) {} }
+  function lxSave() { if (trailerProfile) return; try { localStorage.setItem('stax_luxury_vault_v1', JSON.stringify(lxV())); } catch (e) {} }
   // Wählt der Spieler danach wieder ein normales Shop-Teil für denselben Platz, tritt das Luxusstück zurück
   function lxSig(slot) { return slot === 'w' ? save.equippedWatch + '|' + save.jewelry : slot === 'n' ? save.equippedChain + '|' + save.jewelry : slot === 'b' ? String(save.equippedBracelet) : String(save.equippedSneaker); }
   function lxActive(slot) {
@@ -6534,6 +6562,7 @@
   }
   // [Länge s, Drive, Ausgangspegel, Slapback-Taps [s, Pegel], Rezept(N = Noise, B = Body, M = Metal)]
   const P54_DEF = {
+    neutralShot: [.28, 2.5, .76, [[.065, .12]], (N, B) => { N(0, .105, 'bp', 2400, 480, .9, 2); B(0, .14, 165, 48, 1); }],
     smg: [.3, 2.8, .72, [[.047, .12]], (N, B, M) => { N(0, .012, 'hp', 5200, 2600, .8, 1); N(0, .075, 'bp', 2300, 620, 1.2, 2.4); B(0, .075, 210, 55, .95); N(.004, .085, 'bp', 7400, 4200, 5, 1.6); N(.018, .02, 'bp', 3600, 3000, 4, .8); M(.01, .09, [1850, 2770], .1); }],
     kinetic: [1, 3.3, .95, [[.115, .36], [.215, .22], [.345, .12]], (N, B, M) => { N(0, .022, 'hp', 3200, 1100, .8, 1.3); M(0, .055, [2150, 3380, 4720], .4); N(.002, .19, 'bp', 1000, 220, .8, 2.8); B(0, .36, 135, 34, 1.5); N(.004, .46, 'lp', 2000, 120, .8, .9); M(.012, .4, [640, 1130, 1720], .16); }],
     shotgun: [.9, 3.5, 1, [[.09, .2]], (N, B, M) => { N(0, .03, 'hp', 2600, 700, .7, 1.2); N(0, .28, 'lp', 2800, 180, .8, 1.8); B(0, .52, 112, 27, 1.7, 3.5); for (let i = 0; i < 11; i++) N(.02 + Math.random() * .16, .014, 'bp', 2400 + Math.random() * 3600, 1800, 3, 1.7); N(.37, .045, 'bp', 2000, 1100, 3, 1.3); M(.37, .05, [1380, 2320], .22); N(.52, .045, 'bp', 2900, 1600, 3, 1.4); M(.52, .07, [1720, 2900], .26); }],
@@ -6612,6 +6641,7 @@
       tail.connect(o.fx ? sfxBus : weaponBus);
       src.onended = () => nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
       src.start(c.currentTime + (o.delay || 0));
+      return src;
     } catch (e) {}
   }
   function p54Cool(key, ms) { const n = performance.now(); if (n - (p54.last[key] || 0) < ms) return false; p54.last[key] = n; return true; }
@@ -6619,6 +6649,50 @@
     if (!actx || !musicDuck) return;
     const g = musicDuck.gain, t = actx.currentTime;
     g.cancelScheduledValues(t); g.setTargetAtTime(.82, t, .006); g.setTargetAtTime(1, t + .09, .045);
+  }
+  // Stable WEAPONS indices. Never use an event string as an audio buffer key.
+  const shotSounds = ['smg', 'shotgun', 'rail', 'boom', 'bio', null, null, null, 'kinetic', 'burst', 'needles', 'blade', 'pistol', 'shred'];
+  const remoteVoices = new Set();
+  function spatialShot(pos, weaponId, quiet, variant) {
+    if (!running || !camera || settings.sfxMute) return;
+    const m = camera.matrixWorld.elements;
+    const x = pos.x - m[12], y = pos.y - m[13], z = pos.z - m[14];
+    const dist = Math.hypot(x, y, z);
+    if (!Number.isFinite(dist) || dist > 100) return;
+    const name = (Number.isInteger(weaponId) && shotSounds[weaponId]) || 'neutralShot';
+    const gain = (quiet ? .22 : .74) / (1 + (dist / 16) ** 2);
+    const priority = gain * P54_DEF[name][2], far = dist > 32;
+    // Reserve room for nearby shots and steal only a quieter voice.
+    let pool = remoteVoices;
+    if (far) {
+      const distant = [...remoteVoices].filter(v => v.far);
+      if (distant.length >= 3) pool = distant;
+    }
+    if (pool !== remoteVoices || remoteVoices.size >= 12) {
+      let weakest;
+      for (const v of pool) if (!weakest || v.priority < weakest.priority) weakest = v;
+      if (weakest.priority >= priority) return;
+      weakest.src.stop();
+      remoteVoices.delete(weakest);
+    }
+    const pan = Math.max(-1, Math.min(1, (x * m[0] + y * m[1] + z * m[2]) / (dist || 1)));
+    const lp = (quiet ? 2500 : 15000) / (1 + dist / 13);
+    const src = p54Play(name, { gain, pan, lp, rate: variant === 'bolt' ? .86 : 1 });
+    if (!src) return;
+    const voice = { src, priority, far };
+    remoteVoices.add(voice);
+    src.addEventListener('ended', () => remoteVoices.delete(voice), { once: true });
+  }
+  function botShot(b, from, to, col) {
+    let weaponId;
+    if (gulagMode) weaponId = gulagState.roundWeap === 'pistol' ? BACKUP_PISTOL : gulagState.roundWeap;
+    else if (battleRoyaleMode) weaponId = (BOT_GUNS[b.gunKey] || BOT_GUNS.pistol).weaponId;
+    else weaponId = b.botRole === 'sniper' ? 2 : (b.botRole === 'rusher' ? 1 : 0);
+    const variant = trickOn() ? 'bolt' : '';
+    spatialShot(from, weaponId, false, variant);
+    if (isOnline && window.NeonNet && isOnlineRoomHost()) {
+      window.NeonNet.sendShot(from, to, col, b.id, b.team, weaponId, false, '', variant);
+    }
   }
   function p54Shot(w, quiet) {
     const q = quiet ? { gain: .55, lp: 2600 } : {};
@@ -9027,6 +9101,7 @@
     return Promise.resolve(null);
   }
   function p57PushMe() {
+    if (trailerProfile) return;
     const a = save.allianceData; if (!a || !a.remote) return;
     const m = a.members.find(x => x.id === p57Uid()); if (m) m.av = p60Mine(); if (m) p57Net('writeAlliance', a.id + '/members/' + m.id, m);
   }
@@ -17346,14 +17421,16 @@
     if (ev.t === 'p53') { p53OnNet(ev); return; } // Phase 53: Decoy Toss
     if (ev.t === 'kill' && ev.killerId && ev.killerId !== me.id) ccOnActorPlay(ev.killerId, 'kill'); // Phase 48: Co-Cast-Pot
     if (ev.t === 'shot') {
-      spawnTracer(new THREE.Vector3(ev.ax, ev.ay, ev.az), new THREE.Vector3(ev.bx, ev.by, ev.bz), ev.col);
+      const from = new THREE.Vector3(ev.ax, ev.ay, ev.az);
+      if (isOnline) spatialShot(from, ev.weaponId, ev.quiet, ev.variant);
+      spawnTracer(from, new THREE.Vector3(ev.bx, ev.by, ev.bz), ev.col);
       kcShot(ev.byId, ev.ax, ev.ay, ev.az, ev.bx, ev.by, ev.bz);
       if (!ev.quiet && ev.byTeam && ev.byTeam !== me.team) pushEnemyShotPing(ev.ax, ev.ay, ev.az, ev.byId || '');
       if (ev.tracerId === 'gold_spark' || ev.tracerId === 'blood_glitch') {
         spawnSparks(new THREE.Vector3((ev.ax + ev.bx) * 0.5, (ev.ay + ev.by) * 0.5, (ev.az + ev.bz) * 0.5), ev.tracerId === 'gold_spark' ? 0xfcee09 : 0xff003c, 2);
       }
     } else if (ev.t === 'hit') {
-      if (ev.target === me.id && running && me.deadT <= 0) { p49.netTag = { id: ev.byId, tag: String(ev.st || '').slice(0, 12), t: performance.now() }; if (ev.fin) p49.netFin = { id: ev.byId, t: performance.now() }; takeDamage(ev.dmg, ev.byName, ev.byTeam, ev.byId, ev.isHead); }
+      if (isOnline && ev.target === me.id && running && me.deadT <= 0) { p49.netTag = { id: ev.byId, tag: String(ev.st || '').slice(0, 12), t: performance.now() }; if (ev.fin) p49.netFin = { id: ev.byId, t: performance.now() }; takeDamage(ev.dmg, ev.byName, ev.byTeam, ev.byId, ev.isHead); }
     } else if (ev.t === 'kill') {
       if (battleRoyaleMode) { // Phase 44: Killer merken (Zuschauer-Auto-Switch) & Kills der eigenen Host-Bots zählen
         const vic = actors[ev.victim || ev.from], kl = actors[ev.killerId];
@@ -18456,8 +18533,8 @@
     return out;
   }
   function wmW(i) { if (!wm.d) wm.d = wmLoad(); return wm.d[i] || null; }
-  function wmFlush() { clearTimeout(wm.saveT); wm.saveT = 0; if (wm.d) try { localStorage.setItem(WM_KEY, JSON.stringify({ v: 1, w: wm.d })); } catch (e) {} }
-  function wmSave() { if (!wm.saveT) wm.saveT = setTimeout(wmFlush, 300); } // nie im Kill-Frame schreiben
+  function wmFlush() { clearTimeout(wm.saveT); wm.saveT = 0; if (!trailerProfile && wm.d) try { localStorage.setItem(WM_KEY, JSON.stringify({ v: 1, w: wm.d })); } catch (e) {} }
+  function wmSave() { if (!trailerProfile && !wm.saveT) wm.saveT = setTimeout(wmFlush, 300); } // nie im Kill-Frame schreiben
   addEventListener('pagehide', () => { if (wm.saveT) wmFlush(); });
   function wmLevel(xp) { let lv = 1, r = xp; while (lv < WM_MAX && r >= WM_NEED[lv - 1]) r -= WM_NEED[lv++ - 1]; return { lv, cur: lv >= WM_MAX ? 0 : r, need: lv >= WM_MAX ? 0 : WM_NEED[lv - 1] }; }
   const wmLv = n => 'LV. ' + String(n).padStart(2, '0');
@@ -22250,16 +22327,18 @@
     if (ang < 2.2 * Math.PI / 180) dir.lerp(t.to, 0.6).normalize();
   }
   function trailerKillFx() {
-    me.hp = Math.min(me.maxHp, me.hp + me.maxHp * 0.3);
-    me.ap = Math.min(me.maxAp, me.ap + me.maxAp * 0.5);
-    updateHpHUD();
+    if (trailerBonuses()) {
+      me.hp = Math.min(me.maxHp, me.hp + me.maxHp * 0.3);
+      me.ap = Math.min(me.maxAp, me.ap + me.maxAp * 0.5);
+      updateHpHUD();
+    }
     v17.fovT = V17_FOV_T * 1.15; // größerer FOV-Kick (siehe v17FovPulse)
     me.recoilKick = Math.min(.16, me.recoilKick + .035); // Kamera-Punch
     camShake = Math.max(camShake, .045);
     tone(1760, 1320, .08, 'sine', .16); tone(880, 660, .12, 'triangle', .1); // klarer Audio-Peak für Beat-Sync
   }
   function trailerTopUp() {
-    if (!running || !me) return;
+    if (!trailerBonuses() || !me) return;
     me.hp = me.maxHp; me.ap = me.maxAp; me.reloading = false;
     me.ammo = WEAPONS.map((_, i) => getWeaponMag(i));
     me.skillCD = 0; me.barricadeCD = 0; me.medCD = 0; grapple.cd = 0; phantomBlink.cd = 0; holoDecoyCD = 0;
@@ -22267,7 +22346,7 @@
     updateHpHUD(); updateAmmoHUD(); updateSkillHUD(); updateBarricadeHUD(); updateCrowsHUD();
     tone(660, 990, .1, 'sine', .08);
   }
-  if (TRAILER_MODE) addEventListener('keydown', e => { if (e.code === 'F10') { e.preventDefault(); if (!e.repeat) trailerTopUp(); } }, true);
+  if (TRAILER_MODE) addEventListener('keydown', e => { if (e.code === 'F10' && trailerBonuses()) { e.preventDefault(); if (!e.repeat) trailerTopUp(); } }, true);
 
   function killConfirm() {
     const now = performance.now();
@@ -22403,7 +22482,7 @@
   // ---------- Post-Match-Karte & 1-Klick PLAY AGAIN ----------
   function v17MatchStart() {
     v17.last = { mode: p61ModeKey(), map: currentMap, rank: rankCtx ? rankCtx.key : '', room: isOnline ? v17.room : null };
-    v17.shots = v17.hits = v17.heads = v17.dmg = v17.place = v17.chain = 0; v17.chainT = -1e9;
+    v17.shots = v17.hits = v17.heads = v17.dmg = v17.place = v17.bossHP = v17.chain = 0; v17.chainT = -1e9;
     v17.wS = v17.wV = v17.fovT = v17.fovAdd = 0; v17.gap = 5; v17.src = false;
     v17.ht = 0; if ($('hitmark')) $('hitmark').style.opacity = 0; wmMatchStart(); // v0.23
     v17Arcs().forEach(s => { s.t = 0; s.on = false; s.el.style.opacity = 0; });
@@ -22411,12 +22490,35 @@
     me.skillCD = me.medCD = me.fireCD = me.barricadeCD = 0; holoDecoyCD = 0;
     phantomBlink.cd = phantomBlink.activeT = phantomBlink.invulnT = 0;
   }
+  function nextWeaponHint() {
+    const locked = UNLOCKABLE_W.filter(i => !save.unlockedWeapons.includes(i));
+    if (!locked.length) return p61L('ALL WEAPONS UNLOCKED', 'ALLE WAFFEN FREIGESCHALTET');
+    const missing = i => Math.max(0, WEAPON_PRINTS[i].bpReq - (save.weaponBlueprints[i] || 0));
+    const cash = i => Math.max(0, WEAPON_PRINTS[i].cost - save.cash);
+    locked.sort((a, b) => missing(a) - missing(b) || cash(a) - cash(b));
+    const i = locked[0], rec = WEAPON_PRINTS[i];
+    const status = !missing(i) && !cash(i) ? p61L('READY TO PRINT', 'DRUCKBEREIT')
+      : `${rec.bpReq - missing(i)}/${rec.bpReq} ${p61L('BLUEPRINTS', 'BAUPLÄNE')} · $${formatCashDots(rec.cost)}`;
+    return `${p61L('NEXT', 'ALS NÄCHSTES')} · ${WEAPONS[i].name} · ${status}`;
+  }
   function v17EndCard(won, rd) {
-    const L = v17.last || { mode: 'arena', map: currentMap }, br = L.mode === 'br', place = won ? 1 : (v17.place || 2);
+    const L = v17.last || { mode: 'arena', map: currentMap }, br = L.mode === 'br', place = br && v17.place;
     const names = { br: 'BACKROOMS ROYALE', duel: p61L('1V1 DUEL', '1V1-DUELL'), boss: 'BOSS RAID', rocket: p61L('ROCKET CONTROL', 'RAKETENKONTROLLE'), wager: p61L('WAGER', 'WETTE'), arena: 'ARENA' };
-    $('end-title').textContent = won ? p61L('VICTORY // 07', 'SIEG // 07') : `${p61L('ELIMINATED', 'AUSGESCHIEDEN')} // #${place}`;
+    const modeName = names[L.mode] || 'ARENA';
+    const player = me.name.toUpperCase() + (save.activeNickname ? ` [${save.activeNickname}]` : '');
+    $('end-tag').textContent = won ? `${player} // ${modeName}${p61L(' CHAMPION', '-CHAMPION')}` : `${p61L('MATCH OVER', 'MATCH BEENDET')} // ${player}`;
+    $('end-title').textContent = won ? p61L('VICTORY // 07', 'SIEG // 07')
+      : place ? `${p61L('ELIMINATED', 'AUSGESCHIEDEN')} // #${place}` : p61L('DEFEAT', 'NIEDERLAGE');
     const mine = me.team === 'red' ? 'red' : 'blue', foe = mine === 'red' ? 'blue' : 'red';
-    $('end-sub').textContent = [names[L.mode] || 'ARENA', br ? `#${place} / ${brState.totalPlayers}` : (MAP_LABELS[L.map] || String(L.map || '').toUpperCase()), br || L.mode === 'boss' ? '' : `${score[mine] || 0} : ${score[foe] || 0}`].filter(Boolean).join('  ·  ');
+    const us = score[mine] || 0, them = score[foe] || 0, delta = us - them;
+    let result = `${us} : ${them}`;
+    if (br) result = place ? `#${place} / ${brState.totalPlayers}` : '';
+    else if (L.mode === 'boss') result = `TITAN-X · ${won ? 0 : v17.bossHP} HP`;
+    else if (L.mode === 'duel') result = p61L('ROUNDS ', 'RUNDEN ') + result;
+    else if (L.mode === 'arena') result += ` (${delta > 0 ? '+' : ''}${delta} ${p61L('PTS', 'PKT')})`;
+    const sub = $('end-sub');
+    sub.textContent = [modeName, br ? '' : MAP_LABELS[L.map] || String(L.map || '').toUpperCase(), result].filter(Boolean).join(' · ');
+    sub.append(document.createElement('br'), nextWeaponHint());
     const acc = v17.shots > 0 ? Math.min(100, Math.round(v17.hits / v17.shots * 100)) + '%' : '–', gems = rd && rd.p52 ? (rd.p52.gained || 0) : 0;
     const cells = [
       [matchKills, p61L('KILLS', 'ABSCHÜSSE')], [v17.heads, p61L('HEADSHOTS', 'KOPFTREFFER')], [acc, p61L('ACCURACY', 'TREFFERQUOTE')], [formatCashDots(Math.round(v17.dmg)), p61L('DAMAGE', 'SCHADEN')],
@@ -24071,14 +24173,11 @@
     return null;
   }
 
-  function fireGrapple() {
+  function fireGrapple(anchor) {
     if (p56Locked() || !running ||me.deadT > 0 || gulagMode) return;
     if (grapple.active) { grapple.active = false; me.vy = Math.max(me.vy, 7.5); hideGrappleVisuals(); return; }
-    if (grapple.cd > 0) return;
-    const origin = new THREE.Vector3(me.x, me.y - (me.sliding ? .55 : 0), me.z);
-    const dir = new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(me.pitch, me.yaw, 0, 'YXZ')).normalize();
-    const hit = raycastWorld(origin, dir, 58, false);
-    if (!hit.hitWall || hit.dist < 3.4) { tone(160, 110, .08, 'triangle', .06); return; }
+    if (!anchor || grapple.cd > 0) return;
+    const { origin, hit } = anchor;
     grapple.zip = false; grapple.active = true; grapple.pt = hit.point.clone(); grapple.cd = flowLabMode ? 0.55 : 4.5; grapple.airT = 3.0; grapple.pullT = 0;
     me.wallRun.active = false; me.wallRun.cd = .25; me.wallRun.sameWallCD = 0; me.wallRun.lastWallKey = ''; me.flipT = 0;
     me.grounded = false; me.vy = Math.max(me.vy, 4.5);
@@ -27768,11 +27867,11 @@
   // --- PHASE 44: SMARTERE BATTLE-ROYALE-BOTS (ZONE, TREPPEN, WAFFEN, DECKUNG, ANTI-STUCK) ---
   // far/near = Wunschabstand im Kampf, mag = Schüsse bis zum Nachladen
   const BOT_GUNS = {
-    pistol:    { tier: 0, dmg: 9,  cd: 0.90, hit: 0.31, range: 27, far: 15,  near: 8,   mag: 12, ico: '🔫' },
-    smg:       { tier: 1, dmg: 8,  cd: 0.58, hit: 0.31, range: 27, far: 13,  near: 6,   mag: 24, ico: '🔫' },
-    shotgun:   { tier: 2, dmg: 22, cd: 1.40, hit: 0.44, range: 13, far: 6.5, near: 2.8, mag: 4,  ico: '🎆' },
-    boomerang: { tier: 2, dmg: 24, cd: 2.20, hit: 0.35, range: 19, far: 14,  near: 7,   mag: 2,  ico: '🪃' },
-    railgun:   { tier: 3, dmg: 32, cd: 2.50, hit: 0.33, range: 28, far: 25,  near: 13,  mag: 3,  ico: '⚡' }
+    pistol:    { weaponId: 12, tier: 0, dmg: 9,  cd: 0.90, hit: 0.31, range: 27, far: 15,  near: 8,   mag: 12, ico: '🔫' },
+    smg:       { weaponId: 0, tier: 1, dmg: 8,  cd: 0.58, hit: 0.31, range: 27, far: 13,  near: 6,   mag: 24, ico: '🔫' },
+    shotgun:   { weaponId: 1, tier: 2, dmg: 22, cd: 1.40, hit: 0.44, range: 13, far: 6.5, near: 2.8, mag: 4,  ico: '🎆' },
+    boomerang: { weaponId: 3, tier: 2, dmg: 24, cd: 2.20, hit: 0.35, range: 19, far: 14,  near: 7,   mag: 2,  ico: '🪃' },
+    railgun:   { weaponId: 2, tier: 3, dmg: 32, cd: 2.50, hit: 0.33, range: 28, far: 25,  near: 13,  mag: 3,  ico: '⚡' }
   };
   // Beste gefundene Waffe, die auf diese Entfernung trifft
   function getBotGun(b, dist) {
@@ -28573,7 +28672,7 @@
     if (currentMap === 'metro' && !bossMode && !flowLabMode) {
       // Phase 16: 8-Sekunden-Respawn im Metro-Modus -> Team-Wipe schafft Zeit für den 20s-Zug-Drop!
       b.hp = 0;
-      b.respawnT = TRAILER_MODE ? 2.5 : 8.0;
+      b.respawnT = trailerBonuses() ? 2.5 : 8.0;
       if (b.mesh) b.mesh.visible = false;
       return;
     }
@@ -31712,6 +31811,10 @@
       return;
     }
     if ($('wager-err')) $('wager-err').textContent = '';
+    if (opp !== 'online' || !window.NeonNet || !firebaseReady) {
+      isOnline = false;
+      beginTrailerProfile(); // Escrow gehört bereits zum lokalen Match.
+    }
     if (stake > 0) save.cash -= stake; // Escrow-Abbuchung beim Match-Start!
     persist();
     const totalPot = stake * teamSize * 2;
@@ -32044,6 +32147,7 @@
     const hm = Math.random() < (blinded ? .04 : Math.max(.08, Math.min(.88, p)));
     const ms = (Math.random() > .5 ? 1 : -1) * (.7 + Math.random() * .8);
     const toPt = new THREE.Vector3(me.x + (hm ? 0 : sx / .42 * ms), eyeY - .25, me.z + (hm ? 0 : sz / .42 * ms));
+    botShot(b, bo, toPt, trk ? 0xff2424 : 0xff0055);
     if (trk) kcTracer(bo, toPt, 0xff2424, .2, .06); else spawnTracer(bo, toPt, 0xff0055);
     kcShot(b.id, bo.x, bo.y, bo.z, toPt.x, toPt.y, toPt.z);
     pushEnemyShotPing(b.x, b.y, b.z, b.id);
@@ -35777,6 +35881,7 @@
     walkableSpaceController.exit(true); // v0.32
     if (typeof stopPostMatchRewards === 'function') stopPostMatchRewards();
     stopBrSpectate();
+    beginTrailerProfile();
     v17MatchStart(); // v0.17: Statistik, Cooldowns & Trefferfeedback auf null, Modus/Map für PLAY AGAIN merken
     if (!isOnline) netJoinSeq++;
     resetMetroTrain();
@@ -35925,6 +36030,7 @@
     if(isOnline&&window.NeonNet) window.NeonNet.leaveRoom();
     isOnline=false; clearActors();
     $('hud').classList.add('hidden'); $('touch-ui').classList.add('hidden'); document.body.classList.remove('touch-active'); $('menu-screen').classList.remove('hidden');
+    discardTrailerProfile();
     p61AfterLeave(); // Phase 61: Trainings-Map zurück auf die vorherige Arena, Fokus auf PLAY
   };
   $('btn-again').onclick = () => {
@@ -36319,7 +36425,9 @@
     return -1;
   }
 
-  function stopPostMatchRewards() {
+  function stopPostMatchRewards(restartingSequence = false) {
+    // Keep the disposable totals available throughout the tick-up and reward cards.
+    if (victoryOpen && !restartingSequence) discardTrailerProfile();
     pmrState.seq++;
     if (pmrState.rafId) { cancelAnimationFrame(pmrState.rafId); pmrState.rafId = 0; }
     pmrState.active = false;
@@ -36694,7 +36802,7 @@
   }
 
   function startPostMatchRewardSequence(rewardData) {
-    stopPostMatchRewards();
+    stopPostMatchRewards(true);
     pmrState.data = rewardData;
     pmrState.active = true;
     pmrState.queueIdx = 0;
@@ -36831,8 +36939,6 @@
     if ($('ko-flash')) $('ko-flash').classList.remove('pop');
     if (camera) camera.rotation.z = 0;
     if (document.pointerLockElement) document.exitPointerLock();
-    const activeNickTag = save.activeNickname ? ` [${save.activeNickname}]` : '';
-    $('end-tag').textContent = won ? `${me.name.toUpperCase()}${activeNickTag} // ${p61L('ARENA CHAMPION', 'ARENA-CHAMPION')}` : `${p61L('MATCH OVER', 'MATCH BEENDET')} // ${me.name.toUpperCase()}${activeNickTag}`;
     $('end-title').className = 'champ-title' + (won ? '' : ' loss');
     v17EndCard(won, rewardData); // v0.17: Titel, Scorecard & PLAY AGAIN
     $('btn-win-griddy').className = 'btn btn-g' + (won ? ' on-y' : '');
@@ -36868,7 +36974,10 @@
       if (is1v1Duel) {
         if ($('podium-labels')) {
           const streakTxt = lastMatchWasGulag ? ` • WIN-STREAK: ${save.gulagStreak || 0}` : '';
-          $('podium-labels').innerHTML = `<span class="pod-chip duel-1v1">${lastMatchWasGulag ? '1v1 GULAG' : p55L('1v1 DUEL', '1v1 DUELL')} • ${score.blue} : ${score.red}${streakTxt}</span>`;
+          const red = me.team === 'red';
+          $('podium-labels').innerHTML = lastMatchWasGulag
+            ? `<span class="pod-chip duel-1v1">1v1 GULAG • ${red ? score.red : score.blue} : ${red ? score.blue : score.red}${streakTxt}</span>`
+            : '';
         }
         const opp = Object.values(actors).find(a => a && a.team !== me.team);
         const winnerEntry = won
@@ -36884,7 +36993,7 @@
         const top3 = buildPodiumEntries(won);
         if ($('podium-labels')) {
           // Phase 50: Jeder Badge wird pro Frame auf seine Figur projiziert (data-r = Index in victoryPodiumRigs), kein Flex-Stapel mehr
-          $('podium-labels').innerHTML = [1, 0, 2].map(r => `<span class="pod-chip p${r+1}" data-r="${r}"><b>#${r+1}</b>${escHtml(top3[r].name.toUpperCase())}</span>`).join('');
+          $('podium-labels').innerHTML = [1, 0, 2].map(r => `<span class="pod-chip p${r+1}" data-r="${r}">${escHtml(top3[r].name.toUpperCase())}</span>`).join('');
         }
         const slots = [
           { x: 0,     y: 0.68, z: 0.05, col: 0xf5f7fa },
@@ -36951,7 +37060,7 @@
     if (save.winStreak) { save.winStreak = 0; persist(); }
   }
   addEventListener('pagehide', () => {
-    if (running && p52Match.key && save.winStreak) {
+    if (!trailerProfile && running && p52Match.key && save.winStreak) {
       save.winStreak = 0;
       try { localStorage.setItem('neon2077_save', JSON.stringify(save)); } catch (e) {}
     }
@@ -37038,6 +37147,7 @@
   function endMatchUI(won, title, sub, meta = null) {
     pendingBurst = null;
     if (finalSlow.active && finalSlow.pendingEnd) return;
+    if (bossMode && boss) v17.bossHP = Math.max(0, Math.ceil(boss.hp));
     voxStop('end'); // v0.31: Licht, Schwerkraft & Beacon vor der Final-Kill-Regie zurücksetzen
     queueMicrotask(() => { try { nwBountySurvived(); } catch (e) {} hrReset(); }); // v0.13: erst nach der Gutschrift des letzten Kills aufräumen
     if (running) {
@@ -37280,7 +37390,7 @@
     boostMusicHeat(9.0);
     me.lastDmgT = 1.8;
     if (gulagMode) resetGulagRegen(); // Phase 36: jeder Treffer stoppt die Auto-Heilung und startet die 5s neu
-    if (TRAILER_MODE && !isSelf) dmg = Math.max(1, Math.round(dmg * TR_DMG_IN)); // Trailer: Bots treffen nur 0.25x
+    if (trailerBonuses() && !isSelf) dmg = Math.max(1, Math.round(dmg * .25)); // Trailer: Bots treffen nur 0.25x
     const tier = getMyShieldTier();
     if (me.overT > 0 && dmg < 900) dmg = Math.max(1, Math.round(dmg * 0.6)); // Vault-Overcharge (Instant-Kills wie der Zug bleiben)
     if (phantomBlink.invulnT > 0) {
@@ -37586,7 +37696,7 @@
         dir.z += tornado.windZ * 0.0028;
         dir.normalize();
       }
-      if (TRAILER_MODE) trailerBendShot(origin, dir); // Trailer: minimale Treffer-Toleranz im Fadenkreuz
+      if (trailerBonuses()) trailerBendShot(origin, dir); // Trailer: minimale Treffer-Toleranz im Fadenkreuz
       const hit=raycastWorld(origin,dir,95,true);
       p47ShotCheck(origin, dir, hit); // Phase 47: Fallen-Anker abschießen
       if (!fwImpact && (hit.actor || hit.hitWall || hit.drone)) fwImpact = hit.point.clone();
@@ -37594,7 +37704,7 @@
       kcShot('me', startPos.x, startPos.y, startPos.z, hit.point.x, hit.point.y, hit.point.z); // v0.19
       if (me.weap !== SHRED_IDX || ((me._shredN = (me._shredN | 0) + 1) & 1)) { if (w === TRICK_SNIPER) kcTracer(startPos, hit.point, tracerCol, .2, .06); else spawnTracer(startPos,hit.point,tracerCol); }
       if (trSt.sparkCol && p === 0) spawnSparks(startPos.clone().lerp(hit.point, 0.5), trSt.sparkCol, 2);
-      if (isOnline && window.NeonNet && p === 0) window.NeonNet.sendEvent({t:'shot',ax:startPos.x,ay:startPos.y,az:startPos.z,bx:hit.point.x,by:hit.point.y,bz:hit.point.z,col:tracerCol,tracerId:trSt.id,quiet:!!st.quiet,byId:me.id,byTeam:me.team});
+      if (isOnline && window.NeonNet && p === 0) window.NeonNet.sendShot(startPos, hit.point, tracerCol, me.id, me.team, isGulagPistol ? BACKUP_PISTOL : me.weap, !!st.quiet, trSt.id, w === TRICK_SNIPER ? 'bolt' : '');
       if(hit.hitWall){
         spawnSparks(hit.point,w.color);
         if (!hit.mover) spawnBulletDecal(hit.point, hit.normal, isGulagPistol ? 0 : me.weap); // keine schwebenden Einschusslöcher an fahrenden Gondeln
@@ -37646,7 +37756,7 @@
         const baseDmg = hit.isHead ? w.headDmg : w.dmg;
         const fStart = w.falloffStart || 95, fEnd = w.falloffEnd || 120, fMin = w.minMult || 1;
         const falloff = hit.dist <= fStart ? 1 : (hit.dist >= fEnd ? fMin : (1 - ((hit.dist - fStart) / Math.max(1, fEnd - fStart)) * (1 - fMin)));
-        const dealt = Math.max(1, Math.round(baseDmg * falloff * TR_DMG_OUT));
+        const dealt = Math.max(1, Math.round(baseDmg * falloff * (trailerBonuses() ? 2.2 : 1)));
         const finNow = !isGulagPistol && lethalFinisherWeap(me.weap, hit.dist, hit.isHead); // Lethal FX: Rail / Close-Shotgun / KINETIC-Headshot
         spawnSparks(hit.point, me.weap===4?0x00ff66:(hit.isHead?0xfcee09:0xff0055));
         if(hit.actor.isBoss){
@@ -38970,18 +39080,19 @@
     return !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight)
       || Math.hypot(stickL.x || 0, stickL.y || 0) > .25 || Math.hypot(me.vx || 0, me.vz || 0) > 2.4;
   }
-  function p49GrappleAimOk() {
-    if (gulagMode || grapple.cd > 0) return false;
+  function grappleAnchor() {
+    if (gulagMode) return null;
+    const origin = new THREE.Vector3(me.x, me.y - (me.sliding ? .55 : 0), me.z);
     const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(me.pitch, me.yaw, 0, 'YXZ')).normalize();
-    const hit = raycastWorld(new THREE.Vector3(me.x, me.y, me.z), dir, 58, false);
-    return !!(hit.hitWall && hit.dist >= 3.4);
+    const hit = raycastWorld(origin, dir, 58, false);
+    return hit.hitWall && hit.dist >= 3.4 ? { origin, hit } : null;
   }
   function p49WantsFlex() {
     if (!running || me.deadT > 0 || spec.on || cc.on || !playerRig || finalSlow.pendingEnd) return false;
     if (!me.grounded || me.sliding || me.diveT > 0 || me.wallRun.active || grapple.active || remoteRocket.active || wolfPin.active || spiderHug.active || me.plantStage >= 3) return false;
     if (me.ads || mouseDown || touchFiring || p49Moving()) return false;
     const taunt = performance.now() - p49.lastKillAt <= P49_TAUNT_WIN;
-    if (!taunt && me.pitch > .2 && p49GrappleAimOk()) return false; // nach oben auf einen Hook-Punkt gezielt = Grapple
+    if (!taunt && me.pitch > .2 && grapple.cd <= 0 && grappleAnchor()) return false; // nach oben auf einen Hook-Punkt gezielt = Grapple
     return true;
   }
   // Phase 51: [F] = Finisher / BR-Tür / FLEX – und NIE Zipline/Grapple (Hook liegt auf [E] bzw. R3, siehe p51ZipOrAbility)
@@ -39060,11 +39171,22 @@
   }
   // ===== /v0.20 AUSDAUER =====
   // Phase 51: Zipline/Hook-Eingabe. [E]: Interaktionen > Zipline loslassen > Hook (nach oben auf einen Punkt gezielt) > Taktik-Fähigkeit
+  let hookFeedbackTimer;
   function p51ZipOrAbility() {
     if (grapple.active) { fireGrapple(); return; } // Dismount
     if (p55TryZip()) return; // Phase 55: feste Zipline in Reichweite hat Vorrang vor dem Hook
-    if (me.pitch > .16 && p49GrappleAimOk()) { if (me.emote) cancelMyEmote(); fireGrapple(); return; }
-    triggerTacticalAbility();
+    const anchor = me.pitch > .16 && grappleAnchor();
+    if (!anchor) { triggerTacticalAbility(); return; }
+    if (grapple.cd > 0) {
+      SFX.dryFire();
+      const icon = $('hook-cooldown');
+      icon.hidden = false;
+      clearTimeout(hookFeedbackTimer);
+      hookFeedbackTimer = setTimeout(() => { icon.hidden = true; }, 400);
+      return;
+    }
+    if (me.emote) cancelMyEmote();
+    fireGrapple(anchor);
   }
   // Wand / Säule seitlich (für die Human Flag) – Brust- und Kopfhöhe müssen treffen
   function p49WallSide() {
@@ -42560,7 +42682,7 @@
         // Phase 42: ausgerüstete Slide-Spur (Back-Dive erzeugt sie in updateBackDive)
         if (me.sliding && !me.diveT && me.grounded) { me.trailT = (me.trailT || 0) - rawDt; if (me.trailT <= 0) { me.trailT = .05; spawnTrailFx(save.equippedTrail, me.x, me.y - 1.62, me.z); } }
         if(dashFxT>0) dashFxT=Math.max(0,dashFxT-rawDt);
-        if (TRAILER_MODE) trailerAimAssist(rawDt);
+        if (trailerBonuses()) trailerAimAssist(rawDt);
         if(me.fireCD>0)me.fireCD-=rawDt; if(me.medCD>0)me.medCD-=rawDt;
         if(me.skillCD>0){me.skillCD=Math.max(0,me.skillCD-rawDt);updateSkillHUD();}
         if(me.shieldT>0){me.shieldT-=rawDt;$('shield-fx').style.borderColor='rgba(0,240,255,.65)';shieldSphere.visible=true;} else{$('shield-fx').style.borderColor='rgba(0,240,255,0)';shieldSphere.visible=false;}
@@ -43085,12 +43207,14 @@
             const los = raycastWorld(bo, tm, losDist, false);
             if (los.hitWall && los.dist < losDist - 1.2 && los.destWall && los.destWall.isGlass) {
               // Phase 34: Glas ist für Bots keine Wand mehr – erst wird die Scheibe zerschossen, dann fliegt die nächste Salve durch
+              botShot(b, bo, los.point, 0xff0055);
               spawnTracer(bo, los.point.clone(), 0xff0055);
               damageDestructibleWall(los.destWall, 20, true);
             } else if (!los.hitWall || los.dist >= losDist - 1.2) {
               if (brGun && --b.gunAmmo <= 0) { b.gunAmmo = brGun.mag; b.reloadT = 1.8; } // Phase 44: nachladen (sucht dabei Deckung)
               const blockedPt = isBlockedByHoloShield(bo, targetPt, b.team, 12) || isBlockedByMetroBarricade(bo, targetPt, 10);
               if (blockedPt) {
+                botShot(b, bo, blockedPt, relTeamHex(b.team));
                 spawnTracer(bo, blockedPt, relTeamHex(b.team));
               } else {
                 const dmgBot = brGun ? Math.round(brGun.dmg * (b.gunKey === 'shotgun' ? 1.15 - 0.5 * fireDist / brGun.range : 1)) : (trickOn() ? 45 : (role === 'sniper' ? 10 : 8));
@@ -43098,7 +43222,9 @@
                 const hm = Math.random() < (blinded ? 0.04 : baseHit);
                 const missSpread = blinded ? 3.8 : 1.4;
                 const toPt = new THREE.Vector3(targetEnt.x + (hm ? 0 : (Math.random() > .5 ? missSpread : -missSpread)), (targetEnt.y || 1.7) - .25, targetEnt.z);
-                if (trickOn()) kcTracer(bo, toPt, 0xff2424, .2, .06); else spawnTracer(bo, toPt, b.gunKey === 'railgun' ? 0xfcee09 : relTeamHex(b.team));
+                const col = trickOn() ? 0xff2424 : (b.gunKey === 'railgun' ? 0xfcee09 : relTeamHex(b.team));
+                botShot(b, bo, toPt, col);
+                if (trickOn()) kcTracer(bo, toPt, col, .2, .06); else spawnTracer(bo, toPt, col);
                 kcShot(b.id, bo.x, bo.y, bo.z, toPt.x, toPt.y, toPt.z);
                 if (b.gunKey === 'shotgun' && !brFar) for (let pe = 0; pe < 2; pe++) spawnTracer(bo, new THREE.Vector3(targetEnt.x + (Math.random() - .5) * 2.2, (targetEnt.y || 1.7) - .25 + (Math.random() - .5), targetEnt.z + (Math.random() - .5) * 2.2), relTeamHex(b.team));
                 if (b.team !== me.team) pushEnemyShotPing(b.x, b.y, b.z, b.id);

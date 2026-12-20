@@ -587,6 +587,7 @@ input[type=range]{width:100%;accent-color:#00f0ff;height:22px}
   position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);
   transition:transform .07s ease-out;
 }
+#hook-cooldown{position:absolute;left:calc(50% + 21px);top:50%;transform:translateY(-50%);pointer-events:none;color:#fcee09;font:bold 20px/1 "Segoe UI Symbol",sans-serif;text-shadow:0 1px 3px #000;z-index:10}
 #crosshair.hit{transform:translate(-50%,-50%) scale(1.24)}
 #crosshair.head i{background:var(--y)!important}
 #crosshair i{position:absolute;background:rgba(0,240,255,.95);box-shadow:0 0 0 1px #000,0 0 5px rgba(0,240,255,.5);transition:transform .06s ease-out}
