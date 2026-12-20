@@ -1085,6 +1085,8 @@
       'p49.taunt':'+FLEX TAUNT', 'p49.tauntToast':'+FLEX TAUNT · +{n} FANS', 'p49.close':'CLOSE FLEX', 'p49.closeToast':'CLOSE FLEX · +{n} FANS', 'p49.spike':'HYPE SPIKE · {name} FLEX TAUNT', 'p49.spikeMe':'CO-CAST HYPE SPIKE',
       'p49.crowd1':'FLEXED ON THEM!!', 'p49.crowd2':'MID-FIGHT FLEX?! NO WAY', 'p49.crowd3':'CLIP IT. CLIP IT NOW.', 'p49.crowd4':'DISRESPECTFUL. LOVE IT.', 'p49.crowd5':'THE SPONSOR IS WATCHING', 'p49.crowd6':'ICE COLD',
       'p49.clean':'CLEAN', 'p49.countered':'COUNTERED', 'p49.glint':'GLINT — YOU\'RE VISIBLE',
+      'kf.kill':'{killer} {symbol} {victim}', 'kf.left':'☠️ {line} ({remaining} LEFT)', 'kf.place':'{line} (#{place})', 'kf.second':'{line} (♻️ SECOND CHANCE)',
+      'kf.monster':'👁️ BACKROOMS MONSTER', 'kf.rocket':'🚀 iPAD ROCKET ⚡', 'kf.trap':'{killer} · {trap} ⚡ {victim}',
       'kc.by':'ELIMINATED BY', 'kc.selfKo':'SELF-KO', 'kc.selfBy':'SELF-INFLICTED', 'kc.selfExp':'WATCH YOUR BLAST', 'kc.selfFall':'WATCH YOUR STEP', 'kc.selfPen':'SELF-KO −25 FANS', 'cc.self1':'CLIP THAT', 'cc.self2':'SELF-KO LMAO', 'cc.self3':'HE DID IT TO HIMSELF 💀', 'kc.issue':'ISSUE {f} · KILL CARD', 'kc.gear':'SPONSOR FLEX', 'kc.head':'HEADSHOT', 'kc.elim':'ELIMINATION', 'kc.taunt':'FLEX TAUNT', 'kc.close':'CLOSE FLEX', 'kc.trap':'TRAP-PLAY',
       'mvp.kicker':'MVP // F07', 'mvp.roof':'PENTHOUSE ROOF', 'mvp.fans':'FANS EARNED', 'mvp.tier':'SPONSOR TIER', 'mvp.flex':'SIGNATURE FLEX', 'mvp.skip':'CLICK TO SKIP',
       'clean.on':'CLEAN HUD · PROMO MODE · [F9] RESTORE', 'clean.off':'HUD RESTORED',
@@ -1219,6 +1221,8 @@
       'p49.taunt':'+FLEX TAUNT', 'p49.tauntToast':'+FLEX TAUNT · +{n} FANS', 'p49.close':'CLOSE FLEX', 'p49.closeToast':'CLOSE FLEX · +{n} FANS', 'p49.spike':'HYPE-SPIKE · {name} FLEX TAUNT', 'p49.spikeMe':'CO-CAST HYPE-SPIKE',
       'p49.crowd1':'EINFACH WEGGEFLEXT!!', 'p49.crowd2':'FLEX MITTEN IM FIGHT?!', 'p49.crowd3':'CLIPPEN. SOFORT.', 'p49.crowd4':'RESPEKTLOS. LIEBE ES.', 'p49.crowd5':'DER SPONSOR GUCKT ZU', 'p49.crowd6':'EISKALT',
       'p49.clean':'CLEAN', 'p49.countered':'GEKONTERT', 'p49.glint':'GLINT — DU BIST SICHTBAR',
+      'kf.kill':'{killer} {symbol} {victim}', 'kf.left':'☠️ {line} ({remaining} ÜBRIG)', 'kf.place':'{line} (#{place})', 'kf.second':'{line} (♻️ ZWEITE CHANCE)',
+      'kf.monster':'👁️ BACKROOMS-MONSTER', 'kf.rocket':'🚀 iPAD-RAKETE ⚡', 'kf.trap':'{killer} · {trap} ⚡ {victim}',
       'kc.by':'ELIMINIERT VON', 'kc.selfKo':'EIGENTOR', 'kc.selfBy':'SELBST VERURSACHT', 'kc.selfExp':'EIGENE FALLE', 'kc.selfFall':'ZU TIEF GEFALLEN', 'kc.selfPen':'EIGENTOR −25 FANS', 'cc.self1':'CLIP DAS', 'cc.self2':'EIGENTOR LOL', 'cc.self3':'DAS HAT ER SICH SELBST ANGETAN 💀', 'kc.issue':'AUSGABE {f} · KILL-CARD', 'kc.gear':'SPONSOR-FLEX', 'kc.head':'HEADSHOT', 'kc.elim':'ELIMINIERUNG', 'kc.taunt':'FLEX TAUNT', 'kc.close':'CLOSE FLEX', 'kc.trap':'TRAP-PLAY',
       'mvp.kicker':'MVP // F07', 'mvp.roof':'PENTHOUSE-DACH', 'mvp.fans':'FANS VERDIENT', 'mvp.tier':'SPONSOR-STUFE', 'mvp.flex':'SIGNATURE-FLEX', 'mvp.skip':'KLICKEN ZUM ÜBERSPRINGEN',
       'clean.on':'CLEAN HUD · PROMO-MODUS · [F9] ZURÜCK', 'clean.off':'HUD WIEDERHERGESTELLT',
@@ -1394,7 +1398,7 @@
     emote:'', emoteT:0, emoteWheelOpen:false, flexMode:'auto', flexCamLerp:0,
     medkits:0, medCD:0, ads:false, adsLerp:0, prevAds:false, sprinting:false, sprintLerp:0,
     bobT:0, stepAccum:0, roll:0, climbPitch:0, landDip:0, muzzleT:0, shotgunShotIdx:0,
-    lavaSlowT:0, liquidSlowT:0, liquidStepT:0, liquidNetSkip:0, blindT:0, plantStage:0, plantDecayT:0, plantBloomT:0, plantByName:'', plantByTeam:'red', plantById:null,
+    lavaSlowT:0, liquidSlowT:0, liquidStepT:0, liquidNetSkip:0, blindT:0, plantStage:0, plantDecayT:0, plantBloomT:0, plantHit:null,
     wallRun:{ active:false, mode:'side', side:0, nx:0, nz:0, tx:0, tz:0, t:0, maxT:1.25, wallKey:'', lastWallKey:'', sameWallCD:0, cd:0 },
     flipT:0, flipDur:0.84, flipRoll:0, airtimeT:0
   };
@@ -8841,7 +8845,7 @@
   }
 
   // ===== PHASE 56: NUR BODEN-SPAWNS + 3-SEKUNDEN-COUNTDOWN =====
-  var p56 = { t: 0, sec: 0, goT: 0, brFor: null, br: [] };
+  var p56 = { t: 0, deployAt: 0, sec: 0, goT: 0, brFor: null, br: [] };
   function p56Free(x, z, gy) {
     const near = getNearColliders(x, z);
     for (let i = 0; i < near.length; i++) {
@@ -8883,17 +8887,26 @@
     p56.br = out.map(s => ({ x: s.x, y: BR_FLOOR_Y[0] + 1.7, z: s.z, floor: 0 }));
     return p56.br;
   }
-  function p56Locked() { return running && (p56.t > 0 || (gulagMode && gulagState.phase === 'countdown')); }
+  function p56Remaining() {
+    return p56.deployAt ? Math.max(0, (p56.deployAt - plNow()) / 1000) : p56.t;
+  }
+  function p56Locked() {
+    return running && (p56Remaining() > 0 || (gulagMode && (gulagState.phase === 'countdown' || !!gulagState.pendingRound)));
+  }
   function p56Start() { // 1v1 nutzt den Runden-Countdown; FLOW LAB und laufende Online-Server ohne Countdown
-    p56.t = (!PL.on && !flowLabMode && !gulagMode && (!isOnline || battleRoyaleMode || PL.deploy)) ? 3 : 0;
-    p56.deploy = PL.deploy;
+    const onlineBr = isOnline && battleRoyaleMode && !PL.on;
+    p56.deployAt = onlineBr ? (PL.meta?.deployAt || 0) : 0;
+    p56.t = onlineBr ? 0 : (!PL.on && !flowLabMode && !gulagMode && (!isOnline || PL.deploy) ? 3 : 0);
+    p56.t = p56Remaining();
+    p56.deploy = PL.deploy || onlineBr;
     p56.sec = 0; p56.goT = 0;
   }
   function p56Tick(dt) {
     let el = $('p56-count');
-    if (!running) { p56.t = 0; p56.sec = 0; p56.goT = 0; if (el) el.className = 'hidden'; return; }
+    if (!running) { p56.deployAt = 0; p56.t = 0; p56.sec = 0; p56.goT = 0; if (el) el.className = 'hidden'; return; }
     const gul = gulagMode && gulagState.phase === 'countdown';
-    if (p56.t > 0) p56.t = Math.max(0, p56.t - dt);
+    if (p56.deployAt) { p56.t = p56Remaining(); if (!p56.t) p56.deployAt = 0; }
+    else if (p56.t > 0) p56.t = Math.max(0, p56.t - dt);
     else if (!gul && me.spawnSafeT > 0) me.spawnSafeT -= dt;
     const left = gul ? Math.max(0, gulagState.phaseT) : p56.t;
     const sec = left > 0 ? Math.min(3, Math.ceil(left)) : 0;
@@ -14245,7 +14258,9 @@
   let wolfPin = { active:false, wolf:null, t:0, maxT:4.2, hp:45, maxHp:45, shotCD:0, recoil:0, savedWeap:0, savedThird:false, floorY:0 };
   let baseFogColor = 0x100824, baseFogDensity = 0.0082;
   let tornado = { state:'idle', timer:38, dur:20, warnT:0, x:18, z:-16, vx:-4.2, vz:3.6, windX:6.8, windZ:3.2, gustCD:0, fogLerp:0, group:null, core:null, rings:[], streaks:[], debris:[], windPts:null };
-  let clipBuffer = [], clipAccum = 0, bestHighlight = null, lastOnlineHitMeta = null, pendingEndUI = null;
+  let clipBuffer = [], clipAccum = 0, bestHighlight = null, pendingEndUI = null;
+  let onlineMatchId = null;
+  const pendingOnlineHits = new Map(), receivedOnlineHits = new Set(), confirmedKills = new Map();
   let highlight = { active:false, t:0, dur:4.6, framePos:0, climaxDone:false, camPos:null, focusPos:null, group:null, rigs:{}, grappleBeam:null, boomMesh:null, chatTimer:0, chatIdx:0, chatPool:[], peakViewers:42000 };
   let isOnline=false, bossMode=false, flowLabMode=false, flowLabJumping=true, gulagMode=false, lastMatchWasGulag=false, sectorCode='', roomTitle='', currentMap='cyber', score={blue:0,red:0}, WIN_SCORE=15, onlineBotCount=0;
   let gulagState = {
@@ -14256,7 +14271,7 @@
     flagMesh:null, flagBanner:null, flagRing:null, flagBeam:null,
     trick:false, pads:null // v0.19: Trickshot-Runde (Sniper + Jump-Pads)
   };
-  let slowMoTimer=0, hitstopT=0, dashFxT=0, chronoRespawn=0, trainZ=0, healPopT=0, hsPopT=0, warnPopT=0, medalT=0, camShake=0, griddyBeatT=0;
+  let slowMoTimer=0, hitstopT=0, dashFxT=0, chronoRespawn=0, trainZ=0, healPopT=0, warnPopT=0, medalT=0, camShake=0, griddyBeatT=0;
   let boss=null, lobbyPeers={};
   const keys={}, stickL={x:0,y:0};
   let mouseDown=false, touchFiring=false;
@@ -14507,19 +14522,20 @@
   function isGlitchMasteryActive(wIdx) {
     return !gulagMode && wIdx >= 0 && wIdx <= 4 && save.equippedMastery && save.equippedMastery[wIdx] === 'glitch_platinum';
   }
-  function formatKillFeedText(killer, sym, victim, wIdx) {
-    const pre = isGlitchMasteryActive(wIdx) ? '💠 ' : '';
-    return `${pre}${killer} ${sym} ${victim}`;
+  function canPlayKillFx() {
+    return running && me.hp > 0 && me.deadT <= 0 && !spec.on && !brState.out && !finalSlow.pendingEnd;
   }
   function onMyKill(meta = null) {
-    if (!(meta && meta.isCrow)) noteFinalKill('me', meta && typeof meta.x === 'number'
+    const alive = canPlayKillFx();
+    const styleTag = meta?.styleTag ?? p47MyStyleTag();
+    if (alive && !meta?.isCrow) noteFinalKill('me', meta && typeof meta.x === 'number'
       ? { x: meta.x, y: (typeof meta.y === 'number' ? meta.y : me.y) - 1.7, z: meta.z, victim: meta.victimName || '', victimId: meta.victimId, isHead: !!meta.isHead, outfit: meta.victimOutfit, team: 'foe', noBody: !!(meta.isHead || meta.isBioFinish || meta.isBossKill) } : { victimId: meta ? meta.victimId : undefined });
     boostMusicHeat(12.0);
-    killConfirm();
-    if (TRAILER_MODE) trailerKillFx();
+    killConfirm(alive);
+    if (alive && TRAILER_MODE) trailerKillFx();
     if (!(meta && meta.isCrow)) { p47OnMyKill(meta); if (!flowLabMode) awardFans(null, 30, 'kill'); } // Phase 47/48: Style-Tag, Pool, Momentum, Fans
     if (!(meta && meta.isCrow)) p49OnMyKill(meta); // Phase 49: Lethal-Hitstop, Taunt-Fenster, CLOSE FLEX
-    if (!(meta && meta.isCrow)) p53OnMyKill(meta, p47MyStyleTag()); // Phase 53: Cash-Burst & Style-Bonus (Money Flexer)
+    if (!(meta && meta.isCrow)) p53OnMyKill(meta, styleTag); // Phase 53: Cash-Burst & Style-Bonus (Money Flexer)
     matchKills++;
     matchFame = Math.min(999, matchFame + 25 * voxMul());
     if (!(meta && meta.isCrow)) voxOnKill(meta); // v0.31
@@ -14555,7 +14571,7 @@
     }
     me.streak++; if (me.streak > me.bestStreak) me.bestStreak = me.streak;
     if (!flowLabMode && !(meta && meta.isCrow)) {
-      const sf = me.streak >= 3 ? Math.min(100, me.streak * 10) : 0, wf = p47MyStyleTag() === 'tag.wallrun' ? 40 : 0;
+      const sf = me.streak >= 3 ? Math.min(100, me.streak * 10) : 0, wf = styleTag === 'tag.wallrun' ? 40 : 0;
       if (sf) awardFans(null, sf, 'streak');
       if (wf) awardFans(null, wf, 'wallrun');
       if ((sf || wf) && meta && typeof meta.x === 'number') p49Callout(meta.x, (typeof meta.y === 'number' ? meta.y : me.y) + .2, meta.z, `${wf ? 'WALLRUN KILL' : 'STREAK x' + me.streak} +${(sf + wf) * voxMul()} FANS`, false);
@@ -14567,7 +14583,7 @@
     if (me.bestStreak > save.bestStreakAllTime) { save.bestStreakAllTime = me.bestStreak; }
     persist();
     // Freestyle Style-Rank Trick-Combo Auswertung!
-    const inAir = !me.grounded || me.flipT > 0 || grapple.active || grapple.airT > 0;
+    const inAir = meta?.airborne ?? (!me.grounded || me.flipT > 0 || grapple.active || grapple.airT > 0);
     const inZG = isPosInZeroG(me.x, me.y - 1.7, me.z);
     if (meta && meta.isTrick) addStyleTrick('trickshot', 'GRAPPLE TRICKSHOT', 85);
     else if (meta && meta.isBoomFinish) addStyleTrick('boom_finish', p55L('BOOMERANG FINISHER', 'BUMERANG FINISHER'), 78);
@@ -14592,7 +14608,7 @@
       CROWD.swell('pop');
     }
     if (me.streak >= 3 || styleMeter.rankIdx >= 4) ANNOUNCER.trigger('multi_kill');
-    triggerKillHeal(); // v0.17: Kill-Ton kommt aus killConfirm (elim-Chime)
+    if (alive) triggerKillHeal(); // v0.17: Kill-Ton kommt aus killConfirm (elim-Chime)
     // HOLOGRAMM-MANTEL (MYTHIC): Stiehlt bei jedem Kill die Farbe des Opfers!
     if (save.equippedCoat === 'holo_coat') {
       const victimOutfit = meta && meta.victimOutfit ? OUTFITS.find(x => x.id === meta.victimOutfit) : null;
@@ -17354,9 +17370,14 @@
         scene.add(a.mesh);
       }
       a.name = p.name || a.name; a.atag = p57CleanTag(p.atag); a.av = p60Id(p.av); // Phase 57/60
-      const nowMs = performance.now();
-      const dtNet = Math.max(0.03, Math.min(0.4, (nowMs - (a.lastNetT || nowMs)) / 1000));
-      if (typeof p.x === 'number' && typeof p.z === 'number') {
+      // Der value-Listener liefert bei jedem Update auch alle unveränderten Mitspieler.
+      const fresh = Number.isFinite(p.posSeq)
+        ? a.netJoin !== p.joinedAt || a.posSeq == null || p.posSeq > a.posSeq
+        : p.x !== a.tx || p.y !== a.ty || p.z !== a.tz || p.yaw !== a.tyaw;
+      if (fresh && Number.isFinite(p.x) && Number.isFinite(p.z)) {
+        const nowMs = performance.now();
+        const dtNet = Math.max(0.03, Math.min(0.4, (nowMs - a.lastNetT) / 1000));
+        a.posSeq = p.posSeq; a.netJoin = p.joinedAt;
         const jumpD = Math.hypot(p.x - a.tx, p.z - a.tz);
         if (jumpD < 14) {
           a.nvx = Math.max(-18, Math.min(18, (p.x - a.tx) / dtNet));
@@ -17365,11 +17386,10 @@
           a.nvx = 0; a.nvz = 0;
         }
         a.lastNetT = nowMs;
+        a.tx = p.x; a.tz = p.z;
+        if (typeof p.y === 'number') a.ty = p.y;
+        if (typeof p.yaw === 'number') a.tyaw = p.yaw;
       }
-      if (typeof p.x === 'number') a.tx = p.x;
-      if (typeof p.y === 'number') a.ty = p.y;
-      if (typeof p.z === 'number') a.tz = p.z;
-      if (typeof p.yaw === 'number') a.tyaw = p.yaw;
       if (typeof p.hp === 'number') { if (p.hp < a.hp) rnFlinch(a.mesh); a.hp = p.hp; }
       a.brRe = !!p.brRe; // Phase 35: wartet gerade auf die ZWEITE CHANCE -> zählt weiter als lebend
       if (typeof p.maxHp === 'number') a.maxHp = p.maxHp;
@@ -17411,8 +17431,149 @@
     z.net = null;
   }
 
+  function formatOnlineFeed(ev) {
+    if (!ev.kind) return ev.text;
+    const killer = ev.kind === 'monster' ? i18nT('kf.monster') : ev.killer;
+    const symbol = ev.kind === 'rocket' ? i18nT('kf.rocket')
+      : ev.kind === 'barrel' ? '💥 ' + i18nT('cause.barrel') + ' ⚡' : ev.symbol;
+    const victim = ev.kind === 'self' ? i18nT('kc.selfKo') : ev.victim;
+    if (ev.kind === 'trap') return i18nT('kf.trap', { killer, trap: p47TrapName(ev.trap), victim });
+    const line = i18nT('kf.kill', { killer, symbol, victim });
+    if (ev.secondChance) return i18nT('kf.second', { line });
+    if (ev.place) return i18nT('kf.place', { line, place: ev.place });
+    if (Number.isFinite(ev.remaining)) return i18nT('kf.left', { line, remaining: ev.remaining });
+    return line;
+  }
+  function publishKillFeed(killer, symbol, victim, extra = {}) {
+    const ev = { t: 'kf', kind: 'kill', killer, symbol, victim, matchId: onlineMatchId || null, ...extra };
+    if (ev.kind === 'kill' && Number.isFinite(ev.remaining)) ev.kind = 'brBot';
+    ev.text = formatOnlineFeed(ev);
+    addKillFeed(ev.text, ev.cls || '');
+    if (isOnline && window.NeonNet) window.NeonNet.sendEvent(ev);
+  }
+
+  // Nur der Besitzer des Opfers (bei Bots der Host) zählt den Punkt.
+  function teamPoint(team, killId) {
+    if (battleRoyaleMode || gulagMode) return;
+    if (isOnline) {
+      window.NeonNet.scoreKill(onlineMatchId, killId || window.NeonNet.newId(), team, WIN_SCORE);
+    } else {
+      score[team] = (score[team] || 0) + 1;
+      updateScoreHUD();
+    }
+  }
+  function myBotKill(bot, meta, symbol, weapon = -1, kind = 'kill') {
+    meta.victimId = bot.id;
+    if (meta.noWx) meta.weapIdx = -1;
+    teamPoint(me.team);
+    onMyKill(meta);
+    respawnOrDelayBot(bot);
+    const mastery = isGlitchMasteryActive(weapon);
+    publishKillFeed((mastery ? '💠 ' : '') + me.name, symbol, bot.name, {
+      kind, cls: mastery ? 'kf-mastery' : '', remaining: battleRoyaleMode ? getBrAliveCount() : null
+    });
+    if (!isOnline) checkWin();
+  }
+
+  function healthPoints(a) { return Math.max(0, a.hp) + Math.max(0, a.ap || 0); }
+  function damageBotFromPlayer(bot, damage, wx = -1) {
+    const before = healthPoints(bot);
+    const killed = applyDamageToBot(bot, damage);
+    dnum(bot.id, bot, before - healthPoints(bot), killed, wx);
+    return killed;
+  }
+  function shieldBreakMarker(withSound = true) {
+    v17Hit(2);
+    if (withSound) SFX.shieldCrack();
+    addStyleTrick('shield_crack', 'SHIELD CRACK', 18);
+    recordContractProgress('shield_crack', 1);
+  }
+
+  // Ein Treffer pro Schuss und Ziel. Nur Werte speichern, keine beweglichen Actor-Referenzen.
+  function sendOnlineHit(a, dmg, meta, payload = {}, shotId = window.NeonNet.newId()) {
+    const hitId = shotId + '_' + a.id;
+    const wx = meta.wx ?? -1;
+    pendingOnlineHits.set(hitId, {
+      matchId: onlineMatchId, shotId, victimId: a.id, victimName: a.name, victimOutfit: a.outfit || 'runner',
+      authority: a.isRemoteOnlineBot ? onlineHostId() : a.id,
+      x: a.x, y: a.y, z: a.z, dx: a.x - me.x, dz: a.z - me.z,
+      styleTag: p47MyStyleTag(), airborne: !me.grounded || !!me.padAir, wx, weapIdx: wx, ...meta
+    });
+    const ev = { t: 'hit', target: a.id, byId: me.id, byName: me.name, byTeam: me.team,
+      matchId: onlineMatchId || null, shotId, hitId, dmg, isHead: !!meta.isHead, ...payload };
+    if (a.isRemoteOnlineBot && ev.t !== 'bioHit') { ev.t = 'botHit'; ev.botId = a.id; }
+    window.NeonNet.sendEvent(ev);
+  }
+
+  function confirmDamage(hit, victim, killerId, before, broke) {
+    if (!isOnline || !killerId || (!hit?.hitId && victim.hp > 0)) return;
+    const lethal = victim.hp <= 0;
+    if (lethal && hit?.hitId) confirmedKills.set(hit.hitId, killerId);
+    window.NeonNet.sendEvent({
+      t: lethal ? 'kill' : 'hitResult', matchId: onlineMatchId || null, killerId,
+      hitId: hit?.hitId || null, shotId: hit?.shotId || null, victim: victim.id,
+      damage: Math.max(0, before - healthPoints(victim)), broke,
+      bloomId: lethal ? null : (victim.plantHit?.hitId || null)
+    });
+  }
+
+  function acceptHitResult(ev) {
+    const meta = pendingOnlineHits.get(ev.hitId);
+    if (!meta || meta.matchId !== onlineMatchId || (ev.matchId || null) !== (onlineMatchId || null)) return;
+    if (meta.victimId !== ev.victim || meta.shotId !== ev.shotId) return;
+    if (ev.from !== meta.authority) return;
+    pendingOnlineHits.delete(ev.hitId);
+    if (meta.bio) {
+      const bloomId = meta.shotId + '_bio_' + meta.victimId;
+      if (ev.bloomId !== bloomId) pendingOnlineHits.delete(bloomId);
+    }
+    const lethal = ev.t === 'kill';
+    dnum(ev.victim, meta.point || meta, ev.damage, meta.isHead || lethal, meta.wx);
+    if (ev.broke) shieldBreakMarker();
+    if (!lethal) return;
+    onMyKill(meta);
+    const { x, y, z, dx, dz, victimOutfit: outfit } = meta;
+    const fx = { x, y, z, outfit, matchId: onlineMatchId || null, hitId: ev.hitId };
+    if (meta.fin && dismember(x, y, z, outfit, dx, dz, meta.power || 1, meta.elite)) {
+      window.NeonNet.sendEvent({ ...fx, t: 'dism', dx, dz, el: meta.elite ? 1 : 0 });
+    } else if (meta.headFx) {
+      spawnHeadshotExplosion(x, y, z, outfit, meta.isTrick);
+      window.NeonNet.sendEvent({ ...fx, t: 'explode' });
+    } else if (!meta.melee) return;
+    if (canPlayKillFx()) hitstopT = Math.max(hitstopT, meta.melee ? .04 : .06);
+  }
+
+  function resolveRemoteBotHit(bot, ev, dmg) {
+    const before = healthPoints(bot), ap = bot.ap || 0;
+    // Wie beim lokalen Bot bleibt für die bereits ausgelöste Vollblüte ein HP übrig.
+    if (ev.bio && bot.plantBloomT > 0) dmg = Math.min(dmg, Math.max(0, before - 1));
+    const killed = applyDamageToBot(bot, dmg, false);
+    confirmDamage(ev, bot, ev.byId, before, ap > 0 && bot.ap <= 0);
+    if (!killed) return;
+    bot.killedBy = ev.byId || '';
+    noteFinalKill(ev.byId || ev.byName, { x: bot.x, y: bot.y - 1.7, z: bot.z, victim: bot.name, victimId: bot.id, outfit: bot.outfit, team: bot.team, isHead: !!ev.isHead });
+    hrElim(ev.byId, bot.id, bot);
+    respawnOrDelayBot(bot);
+    teamPoint(ev.byTeam || 'blue', ev.hitId);
+    publishKillFeed(ev.byName || 'AGENT', ev.isHead ? '🎯' : '⚡', bot.name, {
+      remaining: battleRoyaleMode ? getBrAliveCount() : null
+    });
+  }
+
   function handleFirebaseEvent(ev) {
-    if (!ev || !ev.t) return;
+    if (!ev || !ev.t || (ev.matchId && ev.matchId !== onlineMatchId)) return;
+    if (ev.hitId && ev.byId && (ev.target === me.id || (ev.botId && isOnlineRoomHost()) || ev.t === 'bioHit')) {
+      if (ev.byId !== ev.from && !(ev.botShot && ev.from === onlineHostId())) return;
+      if (receivedOnlineHits.has(ev.hitId)) return;
+      receivedOnlineHits.add(ev.hitId);
+    }
+    if (ev.t === 'kill' && ev.hitId && ev.killerId !== me.id) {
+      if (confirmedKills.has(ev.hitId)) return;
+      confirmedKills.set(ev.hitId, ev.killerId);
+    }
+    if (ev.t === 'explode' || ev.t === 'dism') {
+      if (!ev.hitId || confirmedKills.get(ev.hitId) !== ev.from) return;
+    }
     if (ev.t === 'cmap') { cmapOnNet(ev); return; } // v0.18: COMMUNITY MAPS
     if (ev.t === 'chat') { onRemoteChat(ev); return; } // Phase 46: Quick-/Live-Chat
     if (ev.t === 'p47') { p47OnNet(ev); return; } // Phase 47: Fallen, Pool, Hype, Ping-Eye
@@ -17430,22 +17591,25 @@
         spawnSparks(new THREE.Vector3((ev.ax + ev.bx) * 0.5, (ev.ay + ev.by) * 0.5, (ev.az + ev.bz) * 0.5), ev.tracerId === 'gold_spark' ? 0xfcee09 : 0xff003c, 2);
       }
     } else if (ev.t === 'hit') {
-      if (isOnline && ev.target === me.id && running && me.deadT <= 0) { p49.netTag = { id: ev.byId, tag: String(ev.st || '').slice(0, 12), t: performance.now() }; if (ev.fin) p49.netFin = { id: ev.byId, t: performance.now() }; takeDamage(ev.dmg, ev.byName, ev.byTeam, ev.byId, ev.isHead); }
+      if (isOnline && ev.target === me.id && running && me.deadT <= 0) {
+        takeDamage(ev.dmg, ev.byName, ev.byTeam, ev.byId, ev.isHead, ev);
+      }
+    } else if (ev.t === 'hitResult') {
+      if (running && ev.killerId === me.id) acceptHitResult(ev);
     } else if (ev.t === 'kill') {
+      if (ev.killerId === me.id) {
+        if (running) acceptHitResult(ev);
+        return;
+      }
       if (battleRoyaleMode) { // Phase 44: Killer merken (Zuschauer-Auto-Switch) & Kills der eigenen Host-Bots zählen
         const vic = actors[ev.victim || ev.from], kl = actors[ev.killerId];
         if (vic) vic.killedBy = ev.killerId;
         if (kl && kl.isBot) kl.brKills = (kl.brKills || 0) + 1;
       }
-      if (ev.killerId !== me.id) hrElim(ev.killerId, ev.victim || ev.from, null); // v0.13: fremde Bounties mitführen
-      if (running && ev.killerId && (ev.killerId !== me.id || me.deadT > 0)) kcNoteKill(ev.killerId, { victimId: ev.victim || ev.from }); // v0.19
-      if (ev.killerId === me.id && running && me.deadT <= 0) {
-        const meta = (lastOnlineHitMeta && (performance.now() - lastOnlineHitMeta.t) < 4000) ? lastOnlineHitMeta : null;
-        onMyKill(Object.assign({ victimId: ev.victim || ev.from }, meta));
-        lastOnlineHitMeta = null;
-      }
+      hrElim(ev.killerId, ev.victim || ev.from, null);
+      if (running && ev.killerId) kcNoteKill(ev.killerId, { victimId: ev.victim || ev.from });
     } else if (ev.t === 'kf') {
-      addKillFeed(ev.text, ev.cls || '');
+      addKillFeed(formatOnlineFeed(ev), ev.cls || '');
     } else if (ev.t === 'storm') {
       if (running) startTornadoStorm({ x:ev.x, z:ev.z, vx:ev.vx, vz:ev.vz, wx:ev.wx, wz:ev.wz }, false);
     } else if (ev.t === 'slow') {
@@ -17453,26 +17617,35 @@
     } else if (ev.t === 'explode') { spawnHeadshotExplosion(ev.x, ev.y, ev.z, ev.outfit, false); }
     else if (ev.t === 'dism') { if (!dismember(ev.x, ev.y, ev.z, ev.outfit, ev.dx, ev.dz, 1, !!ev.el)) spawnHeadshotExplosion(ev.x, ev.y, ev.z, ev.outfit, false); }
     else if (ev.t === 'grapple') { spawnTracer(new THREE.Vector3(ev.ax,ev.ay,ev.az), new THREE.Vector3(ev.bx,ev.by,ev.bz), 0xfcee09); }
-    else if (ev.t === 'droneBoom') { const dr = drones.find(x => x.id === ev.id); if (dr && dr.alive) explodeDrone(dr, false); }
+    else if (ev.t === 'droneBoom') { const dr = drones.find(x => x.id === ev.id); if (dr && dr.alive) explodeDrone(dr, false, ev.team); }
     else if (ev.t === 'firework') { triggerFireworkBlast(ev.x, ev.y, ev.z, ev.team || 'red', null, '', false); }
     else if (ev.t === 'boomThrow') { spawnRemoteBoomerang(ev.ax, ev.ay, ev.az, ev.bx, ev.by, ev.bz, ev.cx, ev.cy, ev.cz); }
     else if (ev.t === 'boomHit') {
       if (ev.target === me.id && running && me.deadT <= 0) {
         const dx = (ev.px || me.x) - me.x, dz = (ev.pz || me.z) - me.z;
         me.vx = dx * 2.2; me.vz = dz * 2.2; me.vy = 10.5; me.grounded = false;
-        takeDamage(ev.dmg || 32, (ev.byName || p55L('BOOMERANG', 'BUMERANG')) + ' 🪃', ev.byTeam || 'red', ev.byId, false);
+        takeDamage(ev.dmg || 32, (ev.byName || p55L('BOOMERANG', 'BUMERANG')) + ' 🪃', ev.byTeam || 'red', ev.byId, false, ev);
       }
     } else if (ev.t === 'boomFinish') {
       spawnSlashEffect(ev.x, ev.y - .35, ev.z);
       spawnComicPopup(ev.x, ev.y + .7, ev.z, ev.perfect ? 'PERFECT CRIT!' : 'SLASH!', ev.perfect ? '#fcee09' : '#00f0ff');
       SFX.boomerangSlash(!!ev.perfect);
-      if (ev.target === me.id && running && me.deadT <= 0) takeDamage(ev.dmg || 68, (ev.byName || p55L('BOOMERANG', 'BUMERANG')) + ' 🪃', ev.byTeam || 'red', ev.byId, !!ev.perfect);
+      if (ev.target === me.id && running && me.deadT <= 0) takeDamage(ev.dmg || 68, (ev.byName || p55L('BOOMERANG', 'BUMERANG')) + ' 🪃', ev.byTeam || 'red', ev.byId, !!ev.perfect, ev);
     } else if (ev.t === 'bioHit') {
       if (ev.target === me.id && running && me.deadT <= 0) {
         me.plantStage = Math.min(5, Math.max((me.plantStage || 0) + 1, ev.stage || 1));
-        me.plantDecayT = 5.2; me.plantByName = ev.byName || 'BIO-ROOT'; me.plantByTeam = ev.byTeam || 'red'; me.plantById = ev.byId || null;
+        me.plantDecayT = 5.2;
         SFX.bioHit(me.plantStage);
-        if (me.plantStage >= 5 && !(me.plantBloomT > 0)) { me.plantBloomT = 0.45; SFX.bioOvergrown(); showWarn('🌿 OVERGROWN!', 1.2); }
+        if (me.plantStage >= 5 && !(me.plantBloomT > 0)) {
+          me.plantHit = ev; me.plantBloomT = .45;
+          SFX.bioOvergrown(); showWarn('🌿 OVERGROWN!', 1.2);
+        }
+      } else if (actors[ev.target]?.isOnlineBot && isOnlineRoomHost()) {
+        const bot = actors[ev.target];
+        if (bot.hp > 0 && !bot.plantBloomT) {
+          applyBioRootToActor(bot, 1, ev.byName, ev.byTeam, ev.byId);
+          if (bot.plantBloomT > 0) bot.plantHit = ev;
+        }
       } else if (actors[ev.target]) {
         actors[ev.target].plantStage = Math.min(5, ev.stage || 1);
         actors[ev.target].plantDecayT = 5.2;
@@ -17505,7 +17678,7 @@
           me.blindT = Math.max(me.blindT || 0, 1.6);
           camShake = Math.max(camShake, 0.28);
           rumble(180, 0.65, 0.7);
-          takeDamage(ev.dmg || 34, (ev.byName || p55L('CROWS', 'KRÄHEN')) + ' 🐦‍⬛', ev.byTeam || 'red', ev.byId, false);
+          takeDamage(ev.dmg || 34, (ev.byName || p55L('CROWS', 'KRÄHEN')) + ' 🐦‍⬛', ev.byTeam || 'red', ev.byId, false, ev);
           showWarn(p55L('🐦‍⬛ CROW DIVE! VISION BLINDED!', '🐦‍⬛ KRÄHEN-STURZFLUG! SICHT GEBLENDET!'), 1.8);
         }
       }
@@ -17524,7 +17697,7 @@
       }
     } else if (ev.t === 'barrelBoom') {
       const br = plasmaBarrels.find(x => x.id === ev.id);
-      if (br && br.alive) explodePlasmaBarrel(br, false);
+      if (br && br.alive) explodePlasmaBarrel(br, false, ev.team);
     } else if (ev.t === 'terminalHack') {
       const tm = hackTerminals.find(x => x.id === ev.id);
       if (tm) { tm.cd = 28.0; tm.prog = 0; }
@@ -17701,32 +17874,7 @@
       // Nur der Online-Host verarbeitet Schaden an Online-KI-Bots & synchronisiert Score/Killfeed!
       if (running && isOnline && isOnlineRoomHost() && ev.botId && actors[ev.botId] && actors[ev.botId].isOnlineBot) {
         const bot = actors[ev.botId];
-        if (bot.hp > 0) {
-          const killed = applyDamageToBot(bot, ev.dmg || 12, !battleRoyaleMode);
-          if (killed && battleRoyaleMode) { // Phase 44: im BR zählt kein Team-Score, der Bot ist endgültig raus
-            bot.killedBy = ev.byId || '';
-            noteFinalKill(ev.byId || ev.byName, { x: bot.x, y: bot.y - 1.7, z: bot.z, victim: bot.name, outfit: bot.outfit, team: bot.team });
-            if (window.NeonNet && ev.byId) window.NeonNet.sendEvent({ t:'kill', killerId:ev.byId, victim:bot.id });
-            hrElim(ev.byId, bot.id, bot);
-            respawnOrDelayBot(bot);
-            const kf = p55L(`☠️ ${ev.byName || 'AGENT'} ${ev.isHead ? '🎯' : '⚡'} ${bot.name} (${getBrAliveCount()} LEFT)`, `☠️ ${ev.byName || 'AGENT'} ${ev.isHead ? '🎯' : '⚡'} ${bot.name} (${getBrAliveCount()} ÜBRIG)`);
-            addKillFeed(kf);
-            if (window.NeonNet) window.NeonNet.sendEvent({ t:'kf', text:kf });
-          } else if (killed) {
-            hrElim(ev.byId, bot.id, bot);
-            respawnOrDelayBot(bot);
-            const winT = ev.byTeam || 'blue';
-            score[winT] = (score[winT] || 0) + 1;
-            const kf = `${ev.byName || 'AGENT'} ${ev.isHead ? '🎯' : '⚡'} ${bot.name}`;
-            addKillFeed(kf); updateScoreHUD();
-            if (window.NeonNet) {
-              if (ev.byId) window.NeonNet.sendEvent({ t:'kill', killerId:ev.byId, victim:bot.id });
-              window.NeonNet.sendEvent({ t:'kf', text:kf });
-              window.NeonNet.updateMeta({ score });
-            }
-            checkWin();
-          }
-        }
+        if (bot.hp > 0 && !finalSlow.pendingEnd) resolveRemoteBotHit(bot, ev, ev.dmg || 12);
       }
     }
   }
@@ -17740,7 +17888,7 @@
     if (!isOnline || !window.NeonNet) return;
     const sec = gulagMode ? 10 : (battleRoyaleMode ? 20 : 15);
     PL.sent = performance.now();
-    window.NeonNet.updateMeta({ status: 'warmup', preLobbyEndsAt: plNow() + sec * 1000, map: currentMap, teamSize: parseInt($('sel-mode').value, 10) || 3, onlineBots: 0, score: { blue: 0, red: 0 } });
+    window.NeonNet.beginWarmup({ preLobbyEndsAt: plNow() + sec * 1000, map: currentMap, teamSize: parseInt($('sel-mode').value, 10) || 3, onlineBots: 0, score: { blue: 0, red: 0 } });
   }
   function plEnter(meta) {
     if (PL.on) return;
@@ -17758,15 +17906,15 @@
     if (!PL.on || !isOnline || !window.NeonNet) return;
     const bots = (gulagMode || battleRoyaleMode) ? 0 : Math.max(0, Math.min(11, plCapacity() - plHumans()));
     PL.sent = performance.now(); onlineBotCount = bots;
-    window.NeonNet.updateMeta({ status: 'playing', preLobbyEndsAt: 0, map: currentMap, onlineBots: bots, score: { blue: 0, red: 0 } });
-    if (PL.on) plDeploy(); // Firebase-Echo kommt normalerweise synchron, sonst hier
+    // Erst der bestätigte Meta-Snapshot startet alle Clients, auch den Host.
+    window.NeonNet.startMatch({ map: currentMap, onlineBots: bots, winScore: gulagMode ? 3 : 15 }, true, battleRoyaleMode);
   }
   function plDeploy() {
     if (!PL.on) return;
     plReset(); PL.deploy = true;
     if (SP.open) spClose(true);
     if (phoneOpen) togglePhone(false);
-    score = { blue: 0, red: 0 };
+    score = { blue: PL.meta?.score?.blue || 0, red: PL.meta?.score?.red || 0 };
     launchMatchNow(); // frischer Start: Spawns, HP, Munition, Loot, Zone -> danach 3·2·1·DEPLOY (p56)
     PL.deploy = false;
   }
@@ -17856,8 +18004,10 @@
             renderChaosLobbyUI();
             if (running) renderChaosHudBadges();
           }
-          if (meta.score && running && isOnline && !PL.on && !battleRoyaleMode && !finalSlow.pendingEnd) { // Phase 41: Host-Reset nicht in die laufende Final-Kill-Sequenz übernehmen
+          if (meta.status === 'playing' && meta.matchId === onlineMatchId && meta.score && running && isOnline && !PL.on && !battleRoyaleMode && !finalSlow.pendingEnd) {
             score = { blue: meta.score.blue || 0, red: meta.score.red || 0 };
+            const round = meta.score.round;
+            if (gulagMode && round && round.number === gulagState.round) endGulagRound(round.winner, round.reason, false);
             updateScoreHUD(); checkWin();
           }
           if (meta.status === 'warmup' && !wagerMode) {
@@ -17875,7 +18025,7 @@
         onVegas: v => syncRemoteVegas(v),
         onBr: br => { if (typeof syncRemoteBrState === 'function') syncRemoteBrState(br); },
         onBrCubes: m => { if (typeof staxOnRemote === 'function') staxOnRemote(m); }, // v0.14: geöffnete STAX-CUBEs
-        onEvent: ev => handleFirebaseEvent(ev)
+        onEvent: ev => { if (joinTok === netJoinSeq) handleFirebaseEvent(ev); }
       });
       let joinTO = 0;
       const res = await Promise.race([joining, new Promise((_, rej) => { joinTO = setTimeout(() => { if (joinTok === netJoinSeq) rej(new Error('join timeout')); }, 12000); })]).finally(() => clearTimeout(joinTO));
@@ -17903,6 +18053,7 @@
 
       // Läuft das Match schon -> direkter Drop-In, sonst ins gemeinsame Warmup (v0.12)
       const rm = PL.meta || res.meta || {};
+      PL.meta = rm;
       if (rm.status === 'playing') {
         if (rm.score) score = { blue: rm.score.blue || 0, red: rm.score.red || 0 };
         if (!running) launchMatchNow();
@@ -17981,13 +18132,13 @@
     });
   });
 
-  function isOnlineRoomHost() {
-    if (!isOnline) return true;
+  function onlineHostId() {
     const ids = Object.keys(lobbyPeers || {});
     if (!ids.includes(me.id)) ids.push(me.id);
     ids.sort();
-    return ids[0] === me.id;
+    return ids[0];
   }
+  function isOnlineRoomHost() { return !isOnline || onlineHostId() === me.id; }
   function updateOnlineBotsUI() {
     if (typeof renderChaosLobbyUI === 'function') renderChaosLobbyUI();
     const box = $('lob-bots-box');
@@ -18115,7 +18266,10 @@
     if (!lobbyOpen || running) return;
     // Firebase feuert das eigene Meta-Echo synchron -> onMeta kann das Match hier schon gestartet haben
     if (isOnline && window.NeonNet && !wagerMode) { PL.endsAt = 0; plEnter(null); plBegin(); return; } // v0.12: erst Warmup
-    if (isOnline && window.NeonNet) window.NeonNet.updateMeta({ status: 'playing', map: currentMap, onlineBots: onlineBotCount, score: { blue: 0, red: 0 } });
+    if (isOnline && window.NeonNet) {
+      window.NeonNet.startMatch({ map: currentMap, onlineBots: onlineBotCount, winScore: wagerConfig.winCap || 5 }, false, false);
+      return;
+    }
     if (!running) launchMatchNow();
   };
   $('lob-share').onclick  = () => $('btn-share').click();
@@ -18566,13 +18720,13 @@
     const n = Math.floor(w.d / 100); w.d -= n * 100; wmGain(i, n * 5);
   }
   function wmOnKill(meta) { // aus onMyKill, VOR der Bounty-Abrechnung (hr / Sponsor-Ziel stehen noch)
-    const m = meta || {}; if (!wmOn() || m.isCrow || m.isTrapKill || m.isBossKill || m.noWx || p61M.striking) return;
+    const m = meta || {}; if (!wmOn() || m.isCrow || m.isTrapKill || m.isBossKill || m.noWx || (p61M.striking && !m.shotId)) return;
     const i = typeof m.wx === 'number' ? m.wx : (typeof m.weapIdx === 'number' ? m.weapIdx : (m.isBoomFinish ? 3 : (m.isBioFinish ? 4 : (m.isFirework ? 1 : wmIdx())))), w = wmW(i);
     if (!w) return;
     const vid = m.victimId || hrIdByName(m.victimName) || '', f = hr.fallen[vid], e = hr.list[vid] || (f && performance.now() - f.t < 3000 ? f.e : null);
     const bounty = !!(e && e.step > 0) || !!(activeBounty && m.victimName && String(m.victimName).toUpperCase() === String(activeBounty.targetName).toUpperCase());
     w.k++; if (m.isHead) w.h++;
-    wmGain(i, 15 + (m.isHead ? 10 : 0) + (m.isTrick || !me.grounded || me.padAir || bounty ? 25 : 0));
+    wmGain(i, 15 + (m.isHead ? 10 : 0) + (m.isTrick || (m.airborne ?? (!me.grounded || me.padAir)) || bounty ? 25 : 0));
   }
   function wmLevelUp(i, lv, m) {
     const nm = WEAPONS[i].name, f = WM_FINS.find(x => x.lv === lv), w = wmW(i), fresh = f && !w.own.includes(f.id) && !(f.hat && wmHat()), next = WM_FINS.find(x => x.lv > lv);
@@ -22261,8 +22415,11 @@
     }
     document.body.appendChild(layer);
   })();
-  function dnum(id, p, val, crit) {
-    v17.dmg += val; if (!p61M.striking) wmDamage(wmIdx(), val); if (!settings.dmgNums) return; // v0.17: abschaltbar, Statistik zählt weiter
+  function dnum(id, p, val, crit, wx = wmIdx()) {
+    if (!(val > 0)) return;
+    v17.dmg += val;
+    if (wx >= 0) wmDamage(wx, val);
+    if (!settings.dmgNums) return;
     let n = null; // Schrot-Pellets / Doppeltreffer im selben Moment werden zu einer Zahl addiert
     for (let i = 0; i < dnPool.length; i++) { const s = dnPool[i]; if (s.id === id && s.t > DN_LIFE - .06) { n = s; break; } }
     if (!n) {
@@ -22348,18 +22505,18 @@
   }
   if (TRAILER_MODE) addEventListener('keydown', e => { if (e.code === 'F10' && trailerBonuses()) { e.preventDefault(); if (!e.repeat) trailerTopUp(); } }, true);
 
-  function killConfirm() {
+  function killConfirm(alive) {
     const now = performance.now();
     v17.chain = now - v17.chainT < 4500 ? Math.min(3, v17.chain + 1) : 0; v17.chainT = now;
-    v17Hit(2); v17.fovT = V17_FOV_T;
+    v17Hit(3); if (alive) v17.fovT = V17_FOV_T;
     p54Play('elim', { fx: true, fixed: true, rate: V17_CHIME[v17.chain] }); // 1x -> 2x -> 3x -> 4x+ steigt an
   }
 
   // =====================================================================================
   // v0.17: HITMARKER, SCHADENSRICHTUNG, MICRO-PUNCH, ESSENTIAL SETTINGS, POINTER-LOCK & PLAY AGAIN
   // =====================================================================================
-  var V17_CHIME = [1, 1.1225, 1.2599, 1.4983], V17_FOV_T = .14, V17_HIT = [.16, .2, .24], V17_HIT_CLS = ['', 'head', 'v17-kill'];
-  function v17Hit(kind) { // 0 = Körper (weiß), 1 = Kopf (rot), 2 = Kill (rot, groß) – starke Marker werden nicht sofort überschrieben
+  var V17_CHIME = [1, 1.1225, 1.2599, 1.4983], V17_FOV_T = .14, V17_HIT = [.16, .2, .22, .24], V17_HIT_CLS = ['', 'head', 'shield-break', 'v17-kill'];
+  function v17Hit(kind) { // Körper < Kopf < Schildbruch < bestätigter Kill
     if (v17.ht > v17.hd * .45 && v17.hk > kind) return;
     const hm = $('hitmark'); if (!hm) return;
     v17.hk = kind; v17.ht = v17.hd = V17_HIT[kind];
@@ -23013,36 +23170,33 @@
     camShake = Math.max(camShake, 0.44);
     // Massive Wand-Zerstörung im großen Radius (11.5m)!
     blastDestructibleWallsInRadius(bx, by, bz, 11.5, 260, isLocalOwner);
-    for (let i = 0; i < plasmaBarrels.length; i++) {
-      const br = plasmaBarrels[i];
-      if (br.alive && Math.hypot(br.x - bx, br.z - bz) < 11.5) { br.hp = 0; br.fuseT = 0.08; }
-    }
     const rad = 10.5;
-    if (running && me.deadT <= 0 && (ownerTeam !== me.team || Math.hypot(me.x - bx, me.z - bz) < 5.5)) {
-      const pd = Math.hypot(me.x - bx, (me.y - 0.8) - by, me.z - bz) || 0.1;
-      if (pd < rad) {
-        const k = 1 - pd / rad;
-        if (isLocalOwner) selfBlast(bx, by, bz, rad, 25, 95, me.name + ' 🚀', 13); // eigene Rakete: ~60% + Rückstoß, Selbst-KO-Pfad
-        else { v17From(bx, bz); takeDamage(Math.round((25 + k * 70) * (ownerTeam === me.team ? 0.45 : 1.0)), ownerName + ' 🚀', ownerTeam); }
+    // Gegner erhalten genau einen gezielten Treffer. Eigenschaden und Team-Splash bleiben lokal.
+    if (running && me.deadT <= 0 && ownerTeam === me.team && Math.hypot(me.x - bx, me.z - bz) < 5.5) {
+      if (isLocalOwner) selfBlast(bx, by, bz, rad, 25, 95, me.name + ' 🚀', 13);
+      else {
+        const pd = Math.hypot(me.x - bx, me.y - .8 - by, me.z - bz);
+        if (pd < rad) { v17From(bx, bz); takeDamage(Math.round((25 + (1 - pd / rad) * 70) * .45), ownerName + ' 🚀', ownerTeam); }
       }
     }
     if (isLocalOwner) {
+      for (const br of plasmaBarrels) {
+        if (br.alive && Math.hypot(br.x - bx, br.z - bz) < 11.5) { br.hp = 0; br.fuseT = 0.08; }
+      }
       Object.values(actors).forEach(a => {
         if (!a || a.hp <= 0 || a.team === ownerTeam) return;
         const ad = Math.hypot(a.x - bx, (a.y - 0.8) - by, a.z - bz) || 0.1;
         if (ad < rad) {
           const k = 1 - ad / rad, dmg = Math.round(32 + k * 68);
           if (a.isBot) {
-            const killed = applyDamageToBot(a, dmg);
+            const killed = damageBotFromPlayer(a, dmg);
             if (killed) {
               const km = { victimName: a.name, victimOutfit: a.outfit, x: a.x, y: a.y, z: a.z, noWx: true };
               if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-              else { respawnOrDelayBot(a); score[me.team]++; onMyKill(km); addKillFeed(p55L(`${me.name} 🚀 iPAD ROCKET ⚡ ${a.name}`, `${me.name} 🚀 iPAD-RAKETE ⚡ ${a.name}`)); updateScoreHUD(); checkWin(); }
+              else myBotKill(a, km, '🚀', -1, 'rocket');
             }
           } else if (isOnline && window.NeonNet) {
-            lastOnlineHitMeta = { victimName: a.name, x: a.x, y: a.y, z: a.z, t: performance.now(), noWx: true };
-            if (a.isRemoteOnlineBot) window.NeonNet.sendEvent({ t: 'botHit', botId: a.id, dmg, isHead: false, byId: me.id, byName: me.name + ' 🚀', byTeam: me.team });
-            else window.NeonNet.sendEvent({ t: 'hit', target: a.id, dmg, isHead: false, byId: me.id, byName: me.name + ' 🚀', byTeam: me.team });
+            sendOnlineHit(a, dmg, { noWx: true }, { byName: me.name + ' 🚀' });
           }
         }
       });
@@ -23067,7 +23221,7 @@
       SFX.barrelExplosion();
     }
     if (isOnline && window.NeonNet) {
-      window.NeonNet.sendEvent({ t: 'rocketBoom', ownerId: me.id, team: me.team, byName: me.name, x: +bx.toFixed(1), y: +by.toFixed(1), z: +bz.toFixed(1), airburst: !!isAirburst });
+      window.NeonNet.sendEvent({ t: 'rocketBoom', matchId: onlineMatchId || null, ownerId: me.id, team: me.team, byName: me.name, x: +bx.toFixed(1), y: +by.toFixed(1), z: +bz.toFixed(1), airburst: !!isAirburst });
     }
   }
   function updateRocketSystem(rawDt, tSec) {
@@ -23194,7 +23348,7 @@
           coastingMissiles.splice(i, 1);
           triggerRocketBlastFX(bx, by, bz, me.team, true, me.name);
           if (isOnline && window.NeonNet) {
-            window.NeonNet.sendEvent({ t: 'rocketBoom', ownerId: me.id, team: me.team, byName: me.name, x: +bx.toFixed(1), y: +by.toFixed(1), z: +bz.toFixed(1) });
+            window.NeonNet.sendEvent({ t: 'rocketBoom', matchId: onlineMatchId || null, ownerId: me.id, team: me.team, byName: me.name, x: +bx.toFixed(1), y: +by.toFixed(1), z: +bz.toFixed(1) });
           }
           continue;
         }
@@ -23324,7 +23478,7 @@
     spawnSparks(new THREE.Vector3(x, floor + 1, z), 0xf5f7fa, 8);
     spawnShockwave(x, floor + .2, z, 0xff2424, 20);
     SFX.rip();
-    camShake = Math.max(camShake, .24);
+    if (canPlayKillFx()) camShake = Math.max(camShake, .24);
     return true;
   }
   function dismTick(dt) {
@@ -23468,9 +23622,9 @@
     spawnSparks(new THREE.Vector3(x, y-.3, z), 0xff0055, 16);
     spawnShockwave(x, y-1.5, z, 0xfcee09, 26);
     tone(95, 24, .42, 'sawtooth', .2); noiseBurst(.32, 'lowpass', 1500, 120, 1, .22);
-    camShake = Math.max(camShake, .26);
+    if (canPlayKillFx()) camShake = Math.max(camShake, .26);
     if (isTrick) {
-      slowMoTimer = Math.max(slowMoTimer, .45);
+      if (canPlayKillFx()) slowMoTimer = Math.max(slowMoTimer, .45);
       awardCrowns(1); SFX.medal(5);
     }
   }
@@ -23631,7 +23785,7 @@
     }
   }
 
-  function explodeDrone(d, broadcast = true) {
+  function explodeDrone(d, broadcast = true, sourceTeam = null) {
     if (!d || (!d.alive && !d.crashing)) return;
     d.alive = false; d.crashing = false; d.crashTarget = null; d.respawnT = 14.0; d.mesh.visible = false;
     d.mesh.rotation.set(0, 0, 0);
@@ -23660,7 +23814,7 @@
       if (pd < blastR) {
         const k = 1 - pd / blastR, kb = 12 + k * 14;
         me.vx += (pdx / pd) * kb; me.vz += (pdz / pd) * kb; me.vy = Math.max(me.vy, 9.5 + k * 5.5); me.grounded = false;
-        v17From(dx0, dz0); takeDamage(Math.round(10 + k * 28), 'HOMING DRONE', me.team === 'blue' ? 'red' : 'blue');
+        if (broadcast || sourceTeam === me.team) { v17From(dx0, dz0); takeDamage(Math.round(10 + k * 28), 'HOMING DRONE', me.team === 'blue' ? 'red' : 'blue'); }
       }
     }
     if (broadcast) {
@@ -23674,20 +23828,20 @@
             a.vy = Math.max(a.vy || 0, 11 + k * 6);
             a.x = Math.max(-bxLim, Math.min(bxLim, a.x + (adx / ad) * (2.6 + k * 3.5)));
             a.z = Math.max(-bzLim, Math.min(bzLim, a.z + (adz / ad) * (2.6 + k * 3.5)));
-            const killed = applyDamageToBot(a, dmg);
+            const killed = a.team === me.team ? applyDamageToBot(a, dmg, false) : damageBotFromPlayer(a, dmg);
             if (killed) {
               const km = { victimName:a.name, x:a.x, y:a.y, z:a.z, noWx:true };
               if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-              else { respawnOrDelayBot(a); if(a.team!==me.team){ score[me.team]++; onMyKill(km); addKillFeed(`${me.name} 💥 HOMING DRONE ⚡ ${a.name}`); updateScoreHUD(); checkWin(); } }
+              else if (a.team !== me.team) myBotKill(a, km, '💥 HOMING DRONE ⚡');
+              else respawnOrDelayBot(a);
             }
           } else if (isOnline && window.NeonNet && a.team !== me.team) {
-            lastOnlineHitMeta = { victimName:a.name, x:a.x, y:a.y, z:a.z, noWx:true, t:performance.now() };
-            window.NeonNet.sendEvent({ t:'hit', target:a.id, dmg, isHead:false, byId:me.id, byName:me.name + ' (DRONE)', byTeam:me.team });
+            sendOnlineHit(a, dmg, { noWx: true }, { byName: me.name + ' (DRONE)' });
           }
         }
       });
       if (boss && boss.hp > 0 && Math.hypot(boss.x - dx0, boss.y + 1.5 - dy0, boss.z - dz0) < blastR + 3.0) damageBoss(115);
-      if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t:'droneBoom', id:d.id, x:dx0, y:dy0, z:dz0 });
+      if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t:'droneBoom', matchId:onlineMatchId || null, team:me.team, id:d.id, x:dx0, y:dy0, z:dz0 });
     }
   }
   function startDroneHomingCrash(d) {
@@ -23794,16 +23948,15 @@
       if (d < rad) {
         const dmg = Math.round(7 + (1 - d / rad) * 12);
         if (a.isBot) {
-          applyDamageToBot(a, dmg);
+          damageBotFromPlayer(a, dmg, 1);
           if (a.hp <= 0) {
             const km = { victimName:a.name, x:a.x, y:a.y, z:a.z, isFirework:true };
             if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
             else if (gulagMode) { a.hp = 0; a.mesh.visible = false; onMyKill(km); endGulagRound(me.team, 'FIREWORK 🎆', false); } // Phase 36: beendet die Runde wie jeder andere Kill
-            else { respawnOrDelayBot(a); score[me.team]++; onMyKill(km); addKillFeed(formatKillFeedText(me.name, '🎆', a.name, 1), isGlitchMasteryActive(1) ? 'kf-mastery' : ''); updateScoreHUD(); checkWin(); }
+            else myBotKill(a, km, '🎆', 1);
           }
         } else if (isOnline && window.NeonNet) {
-          lastOnlineHitMeta = { victimName:a.name, x:a.x, y:a.y, z:a.z, isFirework:true, t:performance.now() };
-          window.NeonNet.sendEvent({ t:'hit', target:a.id, dmg, isHead:false, byId:me.id, byName:me.name + ' 🎆', byTeam:me.team });
+          sendOnlineHit(a, dmg, { isFirework: true, wx: 1 }, { byName: me.name + ' 🎆' });
         }
       }
     });
@@ -23885,14 +24038,11 @@
     if (isPerfect) addStyleTrick('perfect_boom', 'PERFECT TIMING CRIT', 52);
     if (t.isBot) {
       t.stunT = 0;
-      const killed = applyDamageToBot(t, slashDmg);
+      const killed = damageBotFromPlayer(t, slashDmg, 3);
       if (killed) {
         const km = { victimName:t.name, x:t.x, y:t.y, z:t.z, isBoomFinish:true, isHead:isPerfect };
         if (bossMode) { disposeObject3D(t.mesh); scene.remove(t.mesh); delete actors[t.id]; onMyKill(km); }
-        else {
-          respawnOrDelayBot(t);
-          score[me.team]++; onMyKill(km); addKillFeed(formatKillFeedText(me.name, isPerfect ? '🪃 PERFECT CRIT' : '🪃 SLASHED', t.name, 3), isGlitchMasteryActive(3) ? 'kf-mastery' : ''); updateScoreHUD(); checkWin();
-        }
+        else myBotKill(t, km, isPerfect ? '🪃 PERFECT CRIT' : '🪃 SLASHED', 3);
       } else {
         // Überlebt normalen Slash -> sauberer Rückstoß, Kampf geht weiter!
         t.x = Math.max(-41, Math.min(41, t.x + (dx / dist) * 2.8));
@@ -23900,8 +24050,8 @@
         t.vy = 6.5; t.grounded = false;
       }
     } else if (isOnline && window.NeonNet) {
-      lastOnlineHitMeta = { victimName:t.name, x:t.x, y:t.y, z:t.z, isBoomFinish:true, isHead:isPerfect, t:performance.now() };
-      window.NeonNet.sendEvent({ t:'boomFinish', target:t.id, dmg:slashDmg, perfect:isPerfect, x:t.x, y:t.y, z:t.z, byId:me.id, byName:me.name, byTeam:me.team });
+      sendOnlineHit(t, slashDmg, { isBoomFinish: true, isHead: isPerfect, wx: 3 },
+        { t: 'boomFinish', perfect: isPerfect, x: t.x, y: t.y, z: t.z });
     }
     boomerang.finisherTarget = null; boomerang.finisherT = 0; boomerang.finisherAge = 0; boomerang.sweetChimed = false;
     boomerang.active = false; boomerang.t = 0; boomerang.prevPos = null;
@@ -24031,7 +24181,7 @@
   }
   function resetActorPlant(a) {
     if (!a) return;
-    a.plantStage = 0; a.plantDecayT = 0; a.plantBloomT = 0;
+    a.plantHit = null; a.plantStage = 0; a.plantDecayT = 0; a.plantBloomT = 0;
     if (a.plantMesh && a.mesh) { disposeObject3D(a.plantMesh); a.mesh.remove(a.plantMesh); a.plantMesh = null; }
   }
   function spawnPlantStatue(x, groundY, z, yaw, outfitId = 'runner') {
@@ -24251,10 +24401,7 @@
       rem -= absorbed;
       if (bot.ap <= 0) {
         if (byMe || Math.hypot(bot.x - me.x, bot.y - me.y, bot.z - me.z) < 26) spawnShieldCrackFX(bot.x, bot.y, bot.z, bot.shieldCol || 0x38bdf8);
-        if (byMe) {
-          addStyleTrick('shield_crack', 'SHIELD CRACK', 18);
-          recordContractProgress('shield_crack', 1);
-        }
+        if (byMe) shieldBreakMarker(false); // Glasimpuls bereits in spawnShieldCrackFX
       }
     }
     if (rem > 0) bot.hp -= rem;
@@ -24777,25 +24924,16 @@
       } else if (tgt.isBot) {
         tgt.blindT = 1.6;
         tgt.strafeDir = Math.random() > 0.5 ? 1 : -1;
-        const killed = applyDamageToBot(tgt, 34);
+        const killed = damageBotFromPlayer(tgt, 34);
         if (killed) {
           const km = { victimName: tgt.name, victimOutfit: tgt.outfit, x: tgt.x, y: tgt.y, z: tgt.z, isCrow: true };
           if (bossMode) { disposeObject3D(tgt.mesh); scene.remove(tgt.mesh); delete actors[tgt.id]; onMyKill(km); }
-          else {
-            respawnOrDelayBot(tgt);
-            score[me.team]++; onMyKill(km);
-            const kf = `${me.name} 🐦‍⬛ ${tgt.name}`; addKillFeed(kf); updateScoreHUD();
-            if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t:'kf', text:kf }); window.NeonNet.updateMeta({ score }); }
-            checkWin();
-          }
+          else myBotKill(tgt, km, '🐦‍⬛');
         }
       } else if (isOnline && window.NeonNet) {
-        lastOnlineHitMeta = { victimName: tgt.name, x: tgt.x, y: tgt.y, z: tgt.z, isCrow: true, t: performance.now() };
-        if (tgt.isRemoteOnlineBot) {
-          window.NeonNet.sendEvent({ t:'botHit', botId: tgt.id, dmg: 34, isHead: false, byId: me.id, byName: me.name + ' 🐦‍⬛', byTeam: me.team });
-        } else {
-          window.NeonNet.sendEvent({ t:'crowDive', target: tgt.id, dmg: 34, byId: me.id, byName: me.name, byTeam: me.team, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), col: st.glowCol });
-        }
+        sendOnlineHit(tgt, 34, { isCrow: true, noWx: true }, {
+          t: 'crowDive', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), col: st.glowCol
+        });
       }
     }
     crowSystem.birds.forEach(b => { if (b.mesh) { disposeObject3D(b.mesh); if (scene) scene.remove(b.mesh); } });
@@ -26381,7 +26519,7 @@
       tone(420, 960, .14, 'sawtooth', .09);
     }
   }
-  function explodePlasmaBarrel(br, broadcast = true) {
+  function explodePlasmaBarrel(br, broadcast = true, sourceTeam = null) {
     if (!br || !br.alive) return;
     br.alive = false; br.fuseT = 0; br.respawnT = 26.0;
     br.mesh.visible = false;
@@ -26396,7 +26534,7 @@
     // Kettenreaktion auf benachbarte Plasma-Fässer!
     for (let i = 0; i < plasmaBarrels.length; i++) {
       const ob = plasmaBarrels[i];
-      if (ob !== br && ob.alive && ob.fuseT <= 0 && Math.hypot(ob.x - bx, ob.z - bz) < 9.5) {
+      if (broadcast && ob !== br && ob.alive && ob.fuseT <= 0 && Math.hypot(ob.x - bx, ob.z - bz) < 9.5) {
         ob.hp = 0; ob.fuseT = 0.18;
       }
     }
@@ -26409,7 +26547,7 @@
         me.vx += ((me.x - bx) / pd) * (10 + k * 12);
         me.vz += ((me.z - bz) / pd) * (10 + k * 12);
         me.vy = Math.max(me.vy, 7.5 + k * 5); me.grounded = false;
-        v17From(bx, bz); takeDamage(Math.round(12 + k * 24), i18nT('cause.barrel') + ' 💥', me.team === 'blue' ? 'red' : 'blue');
+        if (broadcast || sourceTeam === me.team) { v17From(bx, bz); takeDamage(Math.round(12 + k * 24), i18nT('cause.barrel') + ' 💥', me.team === 'blue' ? 'red' : 'blue'); }
       }
     }
     if (broadcast) {
@@ -26423,24 +26561,20 @@
             a.vy = Math.max(a.vy || 0, 9.5 + k * 5);
             a.x = Math.max(-bxLim, Math.min(bxLim, a.x + ((a.x - bx) / ad) * (2.5 + k * 3)));
             a.z = Math.max(-bzLim, Math.min(bzLim, a.z + ((a.z - bz) / ad) * (2.5 + k * 3)));
-            const killed = applyDamageToBot(a, dmg);
+            const killed = a.team === me.team ? applyDamageToBot(a, dmg, false) : damageBotFromPlayer(a, dmg);
             if (killed) {
               const km = { victimName: a.name, victimOutfit: a.outfit, x: a.x, y: a.y, z: a.z, noWx: true };
               if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-              else { respawnOrDelayBot(a); if (a.team !== me.team) { score[me.team]++; onMyKill(km); addKillFeed(`${me.name} 💥 ${i18nT('cause.barrel')} ⚡ ${a.name}`); updateScoreHUD(); checkWin(); } }
+              else if (a.team !== me.team) myBotKill(a, km, '💥', -1, 'barrel');
+              else respawnOrDelayBot(a);
             }
           } else if (isOnline && window.NeonNet && a.team !== me.team) {
-            lastOnlineHitMeta = { victimName: a.name, x: a.x, y: a.y, z: a.z, t: performance.now(), noWx: true };
-            if (a.isRemoteOnlineBot) {
-              window.NeonNet.sendEvent({ t: 'botHit', botId: a.id, dmg, isHead: false, byId: me.id, byName: me.name + ' 💥', byTeam: me.team });
-            } else {
-              window.NeonNet.sendEvent({ t: 'hit', target: a.id, dmg, isHead: false, byId: me.id, byName: me.name + ' 💥', byTeam: me.team });
-            }
+            sendOnlineHit(a, dmg, { noWx: true }, { byName: me.name + ' 💥' });
           }
         }
       });
       if (boss && boss.hp > 0 && Math.hypot(boss.x - bx, boss.z - bz) < rad + 2.5) damageBoss(95);
-      if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t: 'barrelBoom', id: br.id });
+      if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t: 'barrelBoom', matchId: onlineMatchId || null, team: me.team, id: br.id });
     }
   }
   function updateArenaGadgets(rawDt, tSec) {
@@ -28428,9 +28562,7 @@
       } else if (b.brOutT >= 30) {
         b.brOutT = 0;
         onBrBotEliminated(b);
-        const kf = p55L(`👁️ BACKROOMS MONSTER ⚡ ${b.name} (${getBrAliveCount()} LEFT)`, `👁️ BACKROOMS-MONSTER ⚡ ${b.name} (${getBrAliveCount()} ÜBRIG)`);
-        addKillFeed(kf);
-        if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t: 'kf', text: kf });
+        publishKillFeed('', '⚡', b.name, { kind: 'monster', remaining: getBrAliveCount() });
         o.dead = true; return o;
       }
     } else b.brOutT = Math.max(0, (b.brOutT || 0) - dt * 2);
@@ -32397,6 +32529,15 @@
   }
   function endGulagRound(winTeam, reason = p55L('ELIMINATION', 'ELIMINIERUNG'), broadcast = true) {
     if (!gulagMode || gulagState.phase === 'roundEnd') return;
+    if (isOnline && broadcast) {
+      const number = gulagState.round;
+      if (gulagState.pendingRound === number) return;
+      gulagState.pendingRound = number;
+      window.NeonNet.scoreKill(onlineMatchId, 'round_' + number, winTeam, 3, { number, reason }).then(() => {
+        if (gulagState.pendingRound === number) gulagState.pendingRound = 0;
+      });
+      return;
+    }
     gulagState.phase = 'roundEnd';
     gulagState.phaseT = 2.0;
     resetGulagRegen();
@@ -32404,16 +32545,12 @@
     if ($('heal-fx')) $('heal-fx').style.opacity = 0;
     const iWon = winTeam === me.team;
     reason = gulagReasonText(reason);
-    score[winTeam] = (score[winTeam] || 0) + 1;
+    if (!isOnline) score[winTeam] = (score[winTeam] || 0) + 1;
     updateScoreHUD();
     SFX.gulagRoundEnd(iWon);
     slamGulagBanner(iWon ? 'win' : 'lose', iWon ? p55L('ROUND WON!', 'RUNDE GEWONNEN!') : p55L('ROUND LOST!', 'RUNDE VERLOREN!'),
       `${reason} // ${p55L('SCORE', 'STAND')} ${score.blue}-${score.red} // FIRST TO 3`);
     addKillFeed(p55L(`⛓️ ROUND ${gulagState.round}: TEAM ${winTeam.toUpperCase()} WINS (${reason}) • ${score.blue}:${score.red}`, `⛓️ RUNDE ${gulagState.round}: TEAM ${winTeam.toUpperCase()} SIEGT (${reason}) • ${score.blue}:${score.red}`));
-    if (broadcast && isOnline && window.NeonNet) {
-      window.NeonNet.sendEvent({ t: 'gulagRoundEnd', winner: winTeam, reason });
-      window.NeonNet.updateMeta({ score });
-    }
     if ((score.blue || 0) >= 3 || (score.red || 0) >= 3) {
       const matchWon = (me.team === 'blue' && score.blue >= 3) || (me.team === 'red' && score.red >= 3);
       const gTok = matchSeq;
@@ -35887,15 +36024,18 @@
     resetMetroTrain();
     lobbyOpen=false; shopOpen=false; victoryOpen=false; lastMatchWasGulag=!!gulagMode; me.emote=''; me.emoteWheelOpen=false; me.griddy=false; me.iceFlex=false; me.flexCamLerp=0; updateEmoteUI();
     me.lives=4; me.medkits=bossMode?1:0; me.streak=0; me.bestStreak=0; me.streakCrowns=0;
-    matchKills=0; matchBestDroneSurf=0; matchSeasonXP=0; matchMasteryUnlocks=[]; matchFame=30; tacScannerT=0; tacDropCD={shield:0,ammo:0,scanner:0}; matchFirstBloodDone=false; matchNewNick=''; matchEarnedNick=''; resetMatchRewardLedger(); clipBuffer=[]; clipAccum=0; bestHighlight=null; lastOnlineHitMeta=null; pendingEndUI=null; clearComicImpact();
-    // Phase 52: Modus-Schlüssel beim Start festhalten (Gulag/BR-Flags sind beim Matchende schon zurückgesetzt). FLOW LAB/Boss/Rocket = kein ◆, keine Serie
+    matchKills=0; matchBestDroneSurf=0; matchSeasonXP=0; matchMasteryUnlocks=[]; matchFame=30; tacScannerT=0; tacDropCD={shield:0,ammo:0,scanner:0}; matchFirstBloodDone=false; matchNewNick=''; matchEarnedNick=''; resetMatchRewardLedger(); clipBuffer=[]; clipAccum=0; bestHighlight=null; pendingEndUI=null; clearComicImpact();
+    onlineMatchId = isOnline && !PL.on ? PL.meta?.matchId : null;
+    pendingOnlineHits.clear(); receivedOnlineHits.clear(); confirmedKills.clear();
+    gulagState.pendingRound = 0;
+    // Phase 52: Modus-Schlüssel beim Start festhalten.
     p52Match.key = (flowLabMode || bossMode || rocketMode) ? null : (gulagMode ? 'duel' : (battleRoyaleMode ? 'br' : 'arena'));
     p52Match.style = 0;
     if (!isOnline) score={blue:0,red:0};
     slowMoTimer=0; chronoRespawn=0; clearActors(); ensureTornadoVisuals(); initMatchEventDirector();
     if (currentMap === 'wild' && !flowLabMode && eventDirector.selected === 'wolves') spawnWolfPack(1, false);
     if (!isOnline && offlineLiquidTrial) addKillFeed(i18nT('sys.liquidTest'));
-    WIN_SCORE = gulagMode ? 3 : (wagerMode ? (wagerConfig.winCap || 5) : 15);
+    WIN_SCORE = (isOnline && !PL.on && PL.meta?.winScore) || (gulagMode ? 3 : (wagerMode ? (wagerConfig.winCap || 5) : 15));
     if ($('sc-cap')) $('sc-cap').textContent = '/' + WIN_SCORE;
     resetGulagUI();
     if ($('wager-pot-hud')) {
@@ -37016,11 +37156,12 @@
     }
     if (isOnline && window.NeonNet) {
       // Permanenten Raum für die nächste Runde zurücksetzen (geschützt gegen schnelle Lobby-Wechsel via matchSeq!)
-      const resetTok = matchSeq, resetRoom = window.NeonNet.getRoomId ? window.NeonNet.getRoomId() : '';
+      const resetMatch = onlineMatchId, resetTok = matchSeq, resetRoom = window.NeonNet.getRoomId ? window.NeonNet.getRoomId() : '';
       setTimeout(() => {
         if (resetTok !== matchSeq || !isOnline || !window.NeonNet) return;
         if (resetRoom && window.NeonNet.getRoomId && window.NeonNet.getRoomId() !== resetRoom) return;
-        window.NeonNet.updateMeta({ status: 'lobby', score: { blue: 0, red: 0 } });
+        if (PL.meta?.matchId !== resetMatch || PL.meta.status !== 'playing') return;
+        window.NeonNet.finishMatch(resetMatch);
         if (isOnlineRoomHost()) { window.NeonNet.clearBots(); window.NeonNet.clearMetro(); if (window.NeonNet.clearVegas) window.NeonNet.clearVegas(); if (window.NeonNet.clearBr) window.NeonNet.clearBr(); }
       }, 1500);
     }
@@ -37173,7 +37314,7 @@
     me.ads = false; me.prevAds = false; me.adsLerp = 0; me.reloading = false; me.sliding = false; me.slideT = 0; me.crouching = false; me.crouchLerp = 0;
     if ($('hud-crouch')) $('hud-crouch').classList.add('hidden');
     if ($('t-crouch')) $('t-crouch').classList.remove('on');
-    me.lavaSlowT = 0; me.liquidSlowT = 0; me.blindT = 0; me.plantStage = 0; me.plantDecayT = 0; me.plantBloomT = 0;
+    me.lavaSlowT = 0; me.liquidSlowT = 0; me.blindT = 0; me.plantHit = null; me.plantStage = 0; me.plantDecayT = 0; me.plantBloomT = 0;
     me.fallSlowT = 0; me.fallSafe = false; me.padAir = null; me.padKickT = 0; v19Fall(false); if ($('fall-fx')) $('fall-fx').style.opacity = 0;
     me.wallRun.active = false; me.wallRun.mode = 'side'; me.wallRun.t = 0; me.wallRun.cd = 0; me.wallRun.sameWallCD = 0; me.wallRun.lastWallKey = '';
     me.flipT = 0; me.airtimeT = 0; me.climbPitch = 0; me.flexCamLerp = 0;
@@ -37192,8 +37333,8 @@
   function resetAllHudOverlays() {
     closePackReveal();
     slowMoTimer = 0; hitstopT = 0;
-    medalT = 0; healPopT = 0; hsPopT = 0; warnPopT = 0; pingBannerT = 0; holoMarkBannerT = 0; masteryPopT = 0;
-    ['slow-fx','lava-fx','root-fx','liquid-fx','crow-blind-fx','scope-vignette','heal-fx','heal-pop','hs-pop','boss-warn','dmg-fx','crack-fx','fall-fx'].forEach(id => {
+    medalT = 0; healPopT = 0; warnPopT = 0; pingBannerT = 0; holoMarkBannerT = 0; masteryPopT = 0;
+    ['slow-fx','lava-fx','root-fx','liquid-fx','crow-blind-fx','scope-vignette','heal-fx','heal-pop','boss-warn','dmg-fx','crack-fx','fall-fx'].forEach(id => {
       const el = $(id); if (el) el.style.opacity = 0;
     });
     if ($('shield-fx')) $('shield-fx').style.borderColor = 'rgba(0,240,255,0)';
@@ -37369,22 +37510,24 @@
   function selfEliminate(byName) { // Self-KO: keine Kill-Fans/Serie/Taunt, -25 Fans (min 0), Crowd-Reaktionen, Eigen-Killer-Cam + Kill-Card
     const by = String(byName || ''); if (rankCtx) rankCtx.selfKo++;
     p49.selfKo = { t: performance.now(), expl: /🚀|💥|🎆/.test(by) || by === p47TrapName('mine') };
-    const kf = `${me.name} 💥 ${i18nT('kc.selfKo')}`; addKillFeed(kf);
-    if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t:'kf', text: kf });
+    publishKillFeed(me.name, '💥', '', { kind: 'self' });
     awardFans(null, -25, 'selfko'); SFX.selfKo();
     p47Toast(i18nT('kc.selfPen'), true);
     if (cc.on || spec.on) [1, 2, 3].forEach((k, i) => setTimeout(() => { if (cc.on || spec.on) ccChatLine(p49Handle(), i18nT('cc.self' + k), 'hot'); }, 250 + i * 330));
     triggerElimination(byName, false);
     if ($('ko-by')) $('ko-by').textContent = i18nT('kc.selfKo');
   }
-  function takeDamage(dmg, byName, byTeam, byId=null, isHead=false) {
+  function takeDamage(dmg, byName, byTeam, byId=null, isHead=false, hit=null) {
     const v17Src = v17.src; v17.src = false; // v0.17: Ursprung gilt nur für genau diesen Treffer
-    if (me.deadT>0 || finalSlow.pendingEnd || PL.on) return;
+    if (me.deadT > 0 || me.hp <= 0 || finalSlow.pendingEnd || PL.on) return;
     if (flowLabMode) { me.hp = me.maxHp; me.ap = me.maxAp; updateHpHUD(); return; }
     const isSelf = byId === 'SELF' || (!!byId && byId === me.id); // Eigenschaden (eigene Explosion / Mine / Sturz): nie Kill-Fans, kein Punkt für irgendwen
     if (isSelf) { if (battleRoyaleMode || gulagMode || bossMode) { byId = null; byTeam = me.team === 'blue' ? 'red' : 'blue'; } else byId = 'SELF'; }
     p49.lastHit = { id: byId, name: byName, team: byTeam, isHead, t: performance.now() }; // Phase 49: Killer für die Kill-Card
-    if (battleRoyaleMode && brState.protT > 0) return; // Phase 35: 2s Spawnschutz nach dem Redeploy
+    if (battleRoyaleMode && brState.protT > 0) {
+      if (hit?.hitId) confirmDamage(hit, me, byId, healthPoints(me), false);
+      return;
+    }
     if (!isSelf) v17Arc(v17Src, byId, byName); // v0.17: roter Bogen zeigt zum Angreifer
     me.noDmgT = 0; if (!gulagMode) setGulagRegen(false); // restart the 5s regen delay
     boostMusicHeat(9.0);
@@ -37403,16 +37546,20 @@
       SFX.shieldBlockPing();
       camShake = Math.max(camShake, .06);
     }
-    const hadAp = me.ap > 0;
+    const before = healthPoints(me), hadAp = me.ap > 0;
     if (me.ap>0){ const a=Math.min(me.ap,dmg); me.ap-=a; dmg-=a; }
     if (hadAp && me.ap <= 0) {
       spawnShieldCrackFX(me.x, me.y - 0.35, me.z, tier.col);
       $('crack-fx').style.opacity=1; setTimeout(()=>$('crack-fx').style.opacity=0, 300);
     }
-    me.hp-=dmg; tone(115,48,.11,'sawtooth',.09); rumble(90,.5,.4); updateHpHUD();
+    me.hp -= dmg;
+    if (!isSelf) confirmDamage(hit, me, byId, before, hadAp && me.ap <= 0);
+    tone(115,48,.11,'sawtooth',.09); rumble(90,.5,.4); updateHpHUD();
     if (styleMeter.points > 0) { styleMeter.points = Math.max(0, styleMeter.points - 18); styleMeter.rankIdx = getStyleRankInfo(styleMeter.points).idx; renderStyleMeterUI(false); }
     $('dmg-fx').classList.toggle('big', dmg >= 22); $('dmg-fx').style.opacity=1; setTimeout(()=>$('dmg-fx').style.opacity=0, dmg >= 22 ? 240 : 160);
     if (me.hp<=0) {
+      p49.netTag = hit?.st ? { id: byId, tag: String(hit.st).slice(0, 12), t: performance.now() } : null;
+      p49.netFin = hit?.fin ? { id: byId, t: performance.now() } : null;
       rlCancel(); // v0.23
       if (isSelf && byId === 'SELF') { hrFall(me.id); selfEliminate(byName); return; }
       hrMeDown(byId, byName);
@@ -37431,11 +37578,10 @@
         const second = brState.respawns > 0 && !isBrFinalZone();
         if (byId && actors[byId] && actors[byId].isBot) actors[byId].brKills = (actors[byId].brKills || 0) + 1;
         const myPlace = Math.max(2, getBrAliveCount() + 1);
-        const kfBr = `${byName} ${isHead ? '🎯' : '⚡'} ${me.name} (${second ? p55L('♻️ SECOND CHANCE', '♻️ ZWEITE CHANCE') : '#' + myPlace})`;
-        addKillFeed(kfBr);
+        publishKillFeed(byName, isHead ? '🎯' : '⚡', me.name, {
+          kind: 'br', remaining: getBrAliveCount(), place: myPlace, secondChance: second
+        });
         if (isOnline && window.NeonNet) {
-          if (byId) window.NeonNet.sendEvent({ t:'kill', killerId:byId });
-          window.NeonNet.sendEvent({ t:'kf', text:kfBr });
           if (!second) window.NeonNet.sendEvent(isOnlineRoomHost() ? { t:'brOut', alive:getBrAliveCount() } : { t:'brOut' });
         }
         if (second) {
@@ -37459,18 +37605,13 @@
         finishBrMatch(false, myPlace, byName);
         return;
       }
-      score[byTeam]=(score[byTeam]||0)+1;
-      const kf=`${byName} ${isHead?'🎯':'⚡'} ${me.name}`; addKillFeed(kf); updateScoreHUD();
+      teamPoint(byTeam, hit?.hitId);
+      publishKillFeed(byName, isHead ? '🎯' : '⚡', me.name);
       if (wagerMode) {
         const oppSc = score[byTeam] || 0;
         pushWagerChat(oppSc === WIN_SCORE - 1 ? 'VEX_WHALE 🐋' : 'cyber_bets', oppSc === WIN_SCORE - 1 ? p55L(`MATCH POINT FOR ${String(byName).toUpperCase()}!! COMEBACK NOW! 😱`, `MATCHBALL FÜR ${String(byName).toUpperCase()}!! COMEBACK JETZT! 😱`) : p55L(`${String(byName).toUpperCase()} TAKES THE POINT (${oppSc}/${WIN_SCORE}) 💀`, `${String(byName).toUpperCase()} HOLT DEN PUNKT (${oppSc}/${WIN_SCORE}) 💀`), oppSc >= Math.max(3, WIN_SCORE - 2));
       }
-      if (isOnline && window.NeonNet) {
-        if (byId) window.NeonNet.sendEvent({ t:'kill', killerId:byId });
-        window.NeonNet.sendEvent({ t:'kf', text:kf });
-        window.NeonNet.updateMeta({ score });
-      }
-      if (score.blue>=WIN_SCORE||score.red>=WIN_SCORE) { clearActivePlayerStates(); checkWin(); return; }
+      if (!isOnline && (score.blue >= WIN_SCORE || score.red >= WIN_SCORE)) { clearActivePlayerStates(); checkWin(); return; }
       triggerElimination(byName, isHead);
     }
   }
@@ -37566,7 +37707,7 @@
       prev = p;
     }
     let anyHit = false, anyHead = false;
-    const onlineExploded = new Set(); // one dismember per target and slash
+    const shotId = isOnline ? window.NeonNet.newId() : null;
     const list = Object.values(actors);
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
@@ -37579,28 +37720,18 @@
       spawnSparks(new THREE.Vector3(a.x, a.y - .4, a.z), 0xff2424, 10);
       if (a.isBoss) { damageBoss(dealt); continue; }
       if (a.isBot) {
-        const killed = applyDamageToBot(a, dealt);
-        dnum(a.id, a, dealt, killed);
+        const killed = damageBotFromPlayer(a, dealt, 11);
         if (killed) {
           const km = { victimName: a.name, victimOutfit: a.outfit, x: a.x, y: a.y, z: a.z, isHead: false, isTrick: !me.grounded && (grapple.active || grapple.airT > 0), isAds: false, wx: 11 };
           spawnSparks(new THREE.Vector3(a.x, a.y - .4, a.z), 0xff0055, 14);
           dismember(a.x, a.y, a.z, a.outfit || 'runner', fx, fz, 1.1, p52EliteFx());
           if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-          else {
-            respawnOrDelayBot(a); score[me.team]++; onMyKill(km);
-            const kf = formatKillFeedText(me.name, '🗡️', a.name, me.weap);
-            addKillFeed(kf); updateScoreHUD();
-            if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t:'kf', text:kf, cls:'' }); window.NeonNet.updateMeta({ score }); }
-            checkWin();
-          }
+          else myBotKill(a, km, '🗡️', me.weap);
         }
       } else if (isOnline && window.NeonNet) {
-        lastOnlineHitMeta = { victimName: a.name, x: a.x, y: a.y, z: a.z, isHead: false, isTrick: false, isAds: false, wx: 11, t: performance.now() };
-        dnum(a.id, a, dealt, a.hp - dealt <= 0);
-        if (settings.lethalFx&& (a.hp - dealt) <= 0 && !onlineExploded.has(a.id)) { onlineExploded.add(a.id); if (dismember(a.x, a.y, a.z, a.outfit || 'runner', fx, fz, 1.1, p52EliteFx())) window.NeonNet.sendEvent({t:'dism', x:a.x, y:a.y, z:a.z, outfit:a.outfit||'runner', dx:fx, dz:fz, el:p52EliteFx() ? 1 : 0}); }
-        window.NeonNet.sendEvent(a.isRemoteOnlineBot
-          ? { t:'botHit', botId:a.id, dmg:dealt, isHead:false, byId:me.id, byName:me.name, byTeam:me.team }
-          : { t:'hit', target:a.id, dmg:dealt, isHead:false, byId:me.id, byName:me.name, byTeam:me.team, st:p49MyActionTag(a), fin:1 });
+        sendOnlineHit(a, dealt, {
+          wx: 11, point: { x: a.x, y: a.y, z: a.z }, fin: true, dx: fx, dz: fz, power: 1.1, elite: p52EliteFx()
+        }, { st: p49MyActionTag(a), fin: 1 }, shotId);
       }
     }
     if (anyHit) {
@@ -37687,8 +37818,8 @@
     const origin=new THREE.Vector3(me.x,me.y-(me.diveL>.01?diveEyeDrop():(me.sliding?.55:(me.crouchLerp||0)*.62)),me.z), startPos=new THREE.Vector3();
     if(muzzlePoint&&!me.thirdPerson) muzzlePoint.getWorldPosition(startPos); else startPos.copy(origin).add(new THREE.Vector3(0,-.15,0));
     if (w.dual) { me._dualSide = -(me._dualSide || 1); startPos.x += Math.cos(me.yaw) * .11 * me._dualSide; startPos.z += -Math.sin(me.yaw) * .11 * me._dualSide; } // TWIN NEEDLES: abwechselnd links/rechts
-    const sp=w.spread*st.spreadMult*crSpr*(1 - adsF * 0.78)*((onWall && !w.airAcc)?1.6:1)*(w===TRICK_SNIPER&&!me.grounded?.35:1); let anyHit=false, anyHead=false, poppedBossCrit=false, fwImpact=null;
-    const onlineDmg={}, onlineExploded=new Set();
+    const sp=w.spread*st.spreadMult*crSpr*(1 - adsF * 0.78)*((onWall && !w.airAcc)?1.6:1)*(w===TRICK_SNIPER&&!me.grounded?.35:1); let objectContact=false, anyHit=false, anyHead=false, poppedBossCrit=false, fwImpact=null;
+    const onlineDmg = {}, shotId = isOnline ? window.NeonNet.newId() : null;
     for (let p=0;p<w.pellets;p++) {
       const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(me.pitch+(Math.random()-.5)*sp, me.yaw+(Math.random()-.5)*sp, 0, 'YXZ')).normalize();
       if (tornado.state === 'active') {
@@ -37713,27 +37844,27 @@
         }
       }
       if(hit.missile && hit.missile.alive){
-        anyHit = true;
+        objectContact = true;
         damageRemoteMissile(hit.missile, w.dmg, true);
       } else if(hit.barricade && hit.barricade.hp > 0){
-        anyHit=true; damageMetroBarricade(hit.barricade, w.dmg, true);
+        objectContact=true; damageMetroBarricade(hit.barricade, w.dmg, true);
       } else if(hit.barrel && hit.barrel.alive){
-        anyHit=true; damagePlasmaBarrel(hit.barrel, w.dmg);
+        objectContact=true; damagePlasmaBarrel(hit.barrel, w.dmg);
       } else if(hit.drone && hit.drone.alive){
-        anyHit=true; spawnSparks(hit.point, 0xfcee09, 8);
+        objectContact=true; spawnSparks(hit.point, 0xfcee09, 8);
         damageDrone(hit.drone, w.dmg);
       } else if (hit.hound && hit.hound.alive) {
-        anyHit=true; v06DamageHound(hit.hound, w.dmg, true);
+        objectContact=true; v06DamageHound(hit.hound, w.dmg, true);
       } else if (hit.wolf && hit.wolf.alive) {
-        anyHit=true; damageWolf(hit.wolf, w.dmg);
+        objectContact=true; damageWolf(hit.wolf, w.dmg);
       } else if (hit.spider && hit.spider.alive) {
-        anyHit=true; damageSpiderBot(hit.spider, w.dmg);
+        objectContact=true; damageSpiderBot(hit.spider, w.dmg);
       } else if (hit.brMonster && hit.brMonster.alive) {
-        anyHit=true; damageBrMonster(hit.brMonster, w.dmg, dir);
+        objectContact=true; damageBrMonster(hit.brMonster, w.dmg, dir);
       } else if (hit.decoy && hit.decoy.alive) {
-        anyHit=true; triggerHoloDecoyHit(hit.decoy, null, true);
+        objectContact=true; triggerHoloDecoyHit(hit.decoy, null, true);
       } else if (hit.rescue && hit.rescue.struggleType) {
-        anyHit=true;
+        objectContact=true;
         const rc = hit.rescue, kindTxt = rc.struggleType === 'spider' ? p55L('SPIDER BOT', 'SPINNENROBOTER') : 'WOLF';
         spawnSparks(new THREE.Vector3(rc.x, rc.y - 0.3, rc.z), 0x22c55e, 14);
         spawnComicPopup(rc.x, rc.y + 0.9, rc.z, p55L('SAVED!', 'GERETTET!'), '#22c55e');
@@ -37760,22 +37891,24 @@
         const finNow = !isGulagPistol && lethalFinisherWeap(me.weap, hit.dist, hit.isHead); // Lethal FX: Rail / Close-Shotgun / KINETIC-Headshot
         spawnSparks(hit.point, me.weap===4?0x00ff66:(hit.isHead?0xfcee09:0xff0055));
         if(hit.actor.isBoss){
+          const before = healthPoints(hit.actor);
           if (hit.isHead && !poppedBossCrit) { poppedBossCrit = true; spawnComicPopup(hit.point.x, hit.point.y + .7, hit.point.z, 'CRIT!', '#ff7b00'); }
           if (me.weap === 4) {
             boss.plantStage = (boss.plantStage || 0) + 1; SFX.bioHit(Math.min(5, boss.plantStage));
             if (boss.plantStage >= 5) { boss.plantStage = 0; spawnComicPopup(hit.point.x, hit.point.y + 1.0, hit.point.z, 'OVERGROWN!', '#00ff66'); SFX.bioOvergrown(); damageBoss(95); }
           }
           damageBoss(hit.isHead?Math.round(w.headDmg*1.2):dealt);
-          dnum('boss', hit.point, hit.isHead?Math.round(w.headDmg*1.2):dealt, hit.isHead);
+          dnum('boss', hit.point, before - healthPoints(hit.actor), hit.isHead);
         }
         else if(hit.actor.isBot){
           if (me.weap === 4) applyBioRootToActor(hit.actor, 1, me.name, me.team, me.id);
+          const before = healthPoints(hit.actor);
           applyDamageToBot(hit.actor, dealt);
           // Bio-Root Stufe 5 garantiert immer den Vollblüte- & Pflanzenstatuen-Finisher!
           if (me.weap === 4 && (hit.actor.plantStage || 0) >= 5 && (hit.actor.plantBloomT || 0) > 0) {
             hit.actor.hp = Math.max(1, hit.actor.hp);
           }
-          dnum(hit.actor.id, hit.point, dealt, hit.isHead || hit.actor.hp<=0);
+          dnum(hit.actor.id, hit.point, before - healthPoints(hit.actor), hit.isHead || hit.actor.hp<=0);
           if(hit.actor.hp<=0){
             const isTrickShot = !me.grounded && (grapple.active || grapple.airT > 0);
             const km = { victimName:hit.actor.name, victimOutfit:hit.actor.outfit, x:hit.actor.x, y:hit.actor.y, z:hit.actor.z, isHead:hit.isHead, isTrick:isTrickShot, isFirework:me.weap===1, isAds:adsF>0.55, wx:wmIdx() };
@@ -37790,39 +37923,15 @@
               hit.actor.hp = 0; hit.actor.mesh.visible = false; onMyKill(km);
               endGulagRound(me.team, hit.isHead ? 'HEADSHOT 🎯' : p55L('ELIMINATION', 'ELIMINIERUNG'), false);
             }
-            else {
-              respawnOrDelayBot(hit.actor);
-              score[me.team]++; onMyKill(km);
-              const isGl = isGlitchMasteryActive(me.weap);
-              const kf = formatKillFeedText(me.name, hit.isHead ? '🎯' : '⚡', hit.actor.name, me.weap);
-              addKillFeed(kf, isGl ? 'kf-mastery' : ''); updateScoreHUD();
-              if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t:'kf', text:kf, cls: isGl ? 'kf-mastery' : '' }); window.NeonNet.updateMeta({ score }); }
-              checkWin();
-            }
+            else myBotKill(hit.actor, km, hit.isHead ? '🎯' : '⚡', me.weap);
           }
         } else if (isOnline && window.NeonNet) {
-          const isTrickOnline = !me.grounded && (grapple.active || grapple.airT > 0);
-          lastOnlineHitMeta = { victimName:hit.actor.name, x:hit.actor.x, y:hit.actor.y, z:hit.actor.z, isHead:hit.isHead, isTrick:isTrickOnline, isFirework:me.weap===1, isAds:adsF>0.55, wx:wmIdx(), isBioFinish:me.weap===4&&(hit.actor.plantStage||0)>=4, t:performance.now() };
-          // Phase 29: Schrotflinten-/Pellet-Treffer pro Ziel bündeln (1 Event statt 6 pro Schuss!)
-          dnum(hit.actor.id, hit.point, dealt, hit.isHead);
-          const prevEntry = onlineDmg[hit.actor.id];
-          if (prevEntry) { prevEntry.dmg += dealt; if (hit.isHead) prevEntry.isHead = true; if (finNow) prevEntry.fin = true; }
-          else onlineDmg[hit.actor.id] = { dmg: dealt, isHead: hit.isHead, isBot: !!hit.actor.isRemoteOnlineBot, actor: hit.actor, fin: finNow };
-          if (me.weap === 4) {
-            applyBioRootToActor(hit.actor, 1, me.name, me.team, me.id);
-            window.NeonNet.sendEvent({t:'bioHit', target:hit.actor.id, stage:hit.actor.plantStage, byId:me.id, byName:me.name, byTeam:me.team});
-          }
-          if (finNow && settings.lethalFx && !onlineExploded.has(hit.actor.id) && (hit.actor.hp - onlineDmg[hit.actor.id].dmg) <= 0) {
-            onlineExploded.add(hit.actor.id); hitstopT = 0.06;
-            const ddx = hit.actor.x - me.x, ddz = hit.actor.z - me.z;
-            if (dismember(hit.actor.x, hit.actor.y, hit.actor.z, hit.actor.outfit || 'runner', ddx, ddz, me.weap === 2 ? 1.2 : 1, p52EliteFx())) window.NeonNet.sendEvent({t:'dism', x:hit.actor.x, y:hit.actor.y, z:hit.actor.z, outfit:hit.actor.outfit||'runner', dx:ddx, dz:ddz, el:p52EliteFx() ? 1 : 0});
-          }
-          else if (hit.isHead && !onlineExploded.has(hit.actor.id) && (hit.actor.hp - onlineDmg[hit.actor.id].dmg) <= 0) {
-            onlineExploded.add(hit.actor.id);
-            hitstopT = 0.06;
-            spawnHeadshotExplosion(hit.actor.x, hit.actor.y, hit.actor.z, hit.actor.outfit || 'runner', !me.grounded && (grapple.active || grapple.airT > 0));
-            window.NeonNet.sendEvent({t:'explode', x:hit.actor.x, y:hit.actor.y, z:hit.actor.z, outfit:hit.actor.outfit||'runner'});
-          }
+          // Ein Ergebnis pro Ziel, auch wenn mehrere Pellets treffen.
+          const e = onlineDmg[hit.actor.id] ||= { actor: hit.actor, dmg: 0, point: hit.point.clone() };
+          e.dmg += dealt;
+          e.isHead = !!(e.isHead || hit.isHead);
+          e.fin = !!(e.fin || finNow);
+          if (me.weap === 4) applyBioRootToActor(hit.actor, 1, me.name, me.team, me.id);
         }
       }
     }
@@ -37830,8 +37939,16 @@
       for (const tid in onlineDmg) {
         const e = onlineDmg[tid];
         if (!e || e.dmg <= 0) continue;
-        if (e.isBot) window.NeonNet.sendEvent({ t:'botHit', botId:tid, dmg:e.dmg, isHead:e.isHead, byId:me.id, byName:me.name, byTeam:me.team });
-        else window.NeonNet.sendEvent({ t:'hit', target:tid, dmg:e.dmg, isHead:e.isHead, byId:me.id, byName:me.name, byTeam:me.team, st:p49MyActionTag(e.actor), fin: e.fin ? 1 : 0 }); // Phase 49: Aktions-Tag für die Kill-Card des Opfers
+        if (me.weap === 4) {
+          // Die zeitversetzte Vollblüte kann einen eigenen tödlichen Treffer verursachen.
+          sendOnlineHit(e.actor, 0, { wx: 4, isBioFinish: true, point: e.point },
+            { t: 'bioHit', stage: e.actor.plantStage }, shotId + '_bio');
+        }
+        sendOnlineHit(e.actor, e.dmg, {
+          bio: me.weap === 4, point: e.point, wx: wmIdx(), isHead: e.isHead, headFx: e.isHead, fin: e.fin,
+          power: me.weap === 2 ? 1.2 : 1, elite: p52EliteFx(), isAds: adsF > .55,
+          isTrick: !me.grounded && (grapple.active || grapple.airT > 0), isFirework: me.weap === 1
+        }, { bio: me.weap === 4, st: p49MyActionTag(e.actor), fin: e.fin ? 1 : 0 }, shotId);
       }
     }
     // FIREWORK-SHOTGUN: Jeder 2. Schuss ODER 45% Chance -> Doppel-Explosion + schmelzende Glut-Slow-Zone auf Bodenhöhe
@@ -37842,11 +37959,12 @@
         triggerFireworkBlast(fwImpact.x, Math.max(fyGround + .25, fwImpact.y), fwImpact.z, me.team, me.id, me.name, true);
       }
     }
-    if(anyHit){
-      v17Hit(anyHead ? 1 : 0); v17.hits++; if (anyHead) v17.heads++;
+    if (anyHit) { v17.hits++; if (anyHead) v17.heads++; }
+    if (anyHit || objectContact) {
+      v17Hit(anyHead ? 1 : 0);
       const ch=$('crosshair');
       if (ch) { ch.classList.add('hit'); ch.classList.toggle('head', anyHead); vmAnim.hitKickT = 0.14; }
-      SFX.hit(anyHead); if(anyHead){ $('hs-pop').style.opacity=1; hsPopT=.45; }
+      SFX.hit(anyHead);
     }
     if (me.weap === SHRED_IDX) { if (shred.ammo <= 0) shredDiscard(); }
     else if (isGulagPistol ? (getPistolAmmo() <= 0) : (me.ammo[me.weap]<=0)) startReload();
@@ -37859,7 +37977,15 @@
     else if(it.id==='shield'){me.shieldT=3;tone(260,640,.28,'sine',.12);}
     else if(it.id==='emp'){
       tone(150,36,.35,'sawtooth',.14); noiseBurst(.3,'lowpass',1200,180,1,.16); spawnShockwave(me.x,me.y-1.5,me.z,0x00f0ff,24);
-      Object.values(actors).forEach(a=>{ if(a.team===me.team||a.hp<=0)return; const dx=a.x-me.x,dz=a.z-me.z,d=Math.hypot(dx,dz); if(d<14){ if(a.isBot){const killed=applyDamageToBot(a,28);if(killed){const km={victimName:a.name,x:a.x,y:a.y,z:a.z,noWx:true};if(bossMode){disposeObject3D(a.mesh);scene.remove(a.mesh);delete actors[a.id];onMyKill(km);}else{respawnOrDelayBot(a);score[me.team]++;onMyKill(km);updateScoreHUD();checkWin();}}} else if(isOnline&&window.NeonNet){ lastOnlineHitMeta={victimName:a.name,x:a.x,y:a.y,z:a.z,noWx:true,t:performance.now()}; window.NeonNet.sendEvent({t:'hit',target:a.id,dmg:28,isHead:false,byId:me.id,byName:me.name,byTeam:me.team}); } } });
+      Object.values(actors).forEach(a => {
+        if (a.team === me.team || a.hp <= 0 || Math.hypot(a.x - me.x, a.z - me.z) >= 14) return;
+        if (a.isBot) {
+          if (!damageBotFromPlayer(a, 28)) return;
+          const km = { victimName: a.name, x: a.x, y: a.y, z: a.z, noWx: true };
+          if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
+          else myBotKill(a, km, '⚡');
+        } else if (isOnline && window.NeonNet) sendOnlineHit(a, 28, { noWx: true });
+      });
       if(boss&&boss.hp>0&&Math.hypot(boss.x-me.x,boss.z-me.z)<15) damageBoss(70);
     }
     updateSkillHUD();
@@ -38505,16 +38631,15 @@
   }
   function p47TrapHitsBot(t, b, dmg) {
     if (isOnline && !isOnlineRoomHost()) return;
-    const killed = applyDamageToBot(b, dmg, !!t.byMe);
+    const killed = t.byMe ? damageBotFromPlayer(b, dmg) : applyDamageToBot(b, dmg, false);
     if (!killed) return;
     const vx = b.x, vy = b.y, vz = b.z, vn = b.name;
     respawnOrDelayBot(b);
-    if (t.byMe) { score[me.team]++; onMyKill({ x: vx, y: vy, z: vz, victimName: vn, victimOutfit: b.outfit, weapIdx: 99, isTrapKill: true }); }
-    else score[t.team] = (score[t.team] || 0) + 1;
+    teamPoint(t.byMe ? me.team : t.team);
+    if (t.byMe) onMyKill({ x: vx, y: vy, z: vz, victimId: b.id, victimName: vn, victimOutfit: b.outfit, weapIdx: 99, isTrapKill: true });
     p47SetKfTag('tag.trap', true);
-    const kf = `${t.byMe ? me.name : (t.owner || 'TRAP')} · ${p47TrapName(t.kind)} ⚡ ${vn}`; addKillFeed(kf);
-    if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t: 'kf', text: kf }); window.NeonNet.updateMeta({ score }); }
-    updateScoreHUD(); checkWin();
+    publishKillFeed(t.byMe ? me.name : (t.owner || 'TRAP'), '⚡', vn, { kind: 'trap', trap: t.kind });
+    if (!isOnline) checkWin();
   }
   function p47UpdateTraps(rawDt, tSec) {
     const meFeet = me.y - 1.7, meAlive = me.deadT <= 0;
@@ -38621,8 +38746,9 @@
     return '';
   }
   function p47OnMyKill(meta) {
-    if (!p47.on) { p47SetKfTag('', true); if (!flowLabMode && p47MyStyleTag()) awardFans(null, 20, 'style'); return; }
-    const tag = meta && meta.isTrapKill ? 'tag.trap' : p47MyStyleTag();
+    const styleTag = meta?.styleTag ?? p47MyStyleTag();
+    if (!p47.on) { p47SetKfTag('', true); if (!flowLabMode && styleTag) awardFans(null, 20, 'style'); return; }
+    const tag = meta && meta.isTrapKill ? 'tag.trap' : styleTag;
     p47SetKfTag(tag, true);
     if (Math.random() < .35) p47PoolAdd('med', 1);
     if (!tag) { p47Momentum(3); p47CellScored('__me'); p47CheckFloorClear(meta, '__me', me.name); return; }
@@ -39287,7 +39413,7 @@
         p49Callout(meta.x, (typeof meta.y === 'number' ? meta.y : me.y) + .55, meta.z, i18nT('p49.close'), true);
       }
     }
-    if (running && me.deadT <= 0 && !bossMode) p53PostKill(); // Phase 53: AUTO / PROMPT / OFF
+    if (canPlayKillFx() && !bossMode) p53PostKill(); // Phase 53: AUTO / PROMPT / OFF
   }
   function p49MyActionTag(actor) { // für die Kill-Card des Opfers (online)
     const st = p47MyStyleTag();
@@ -40434,9 +40560,8 @@
       if (p61M.kb.indexOf(a) < 0) p61M.kb.push(a);
       return;
     }
-    dnum(a.id, a, dmg, a.hp - dmg <= 0);
     if (a.isBot) {
-      const killed = applyDamageToBot(a, dmg);
+      const killed = damageBotFromPlayer(a, dmg);
       if (killed) hitstopT = Math.max(hitstopT, .04); // v0.3: 40ms Hit-Stop beim Melee-Kill
       if (!killed) { // horizontaler Rückstoß (lokal simulierte Bots)
         a.p61kbX = kx * 7.5; a.p61kbZ = kz * 7.5; a.p61kbT = .17;
@@ -40448,18 +40573,9 @@
       spawnSparks(new THREE.Vector3(a.x, a.y - .4, a.z), 0xff2424, 10);
       if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
       else if (gulagMode) { a.hp = 0; if (a.mesh) a.mesh.visible = false; onMyKill(km); endGulagRound(me.team, 'QUICK MELEE 👊', false); }
-      else {
-        respawnOrDelayBot(a); score[me.team]++; onMyKill(km);
-        const kf = formatKillFeedText(me.name, '👊', a.name, me.weap);
-        addKillFeed(kf); updateScoreHUD();
-        if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t: 'kf', text: kf, cls: '' }); window.NeonNet.updateMeta({ score }); }
-        checkWin();
-      }
+      else myBotKill(a, km, '👊');
     } else if (isOnline && window.NeonNet) {
-      lastOnlineHitMeta = { victimName: a.name, x: a.x, y: a.y, z: a.z, isHead: false, isTrick: false, isAds: false, noWx: true, t: performance.now() };
-      window.NeonNet.sendEvent(a.isRemoteOnlineBot
-        ? { t: 'botHit', botId: a.id, dmg, isHead: false, byId: me.id, byName: me.name, byTeam: me.team }
-        : { t: 'hit', target: a.id, dmg, isHead: false, byId: me.id, byName: me.name, byTeam: me.team });
+      sendOnlineHit(a, dmg, { melee: true, noWx: true, point: { x: a.x, y: a.y, z: a.z } });
     }
   }
   function p61MeleeImpact(tg, kx, kz) {
@@ -42186,7 +42302,6 @@
     for(const mk of medkits){if(mk.respawn>0){mk.respawn-=rawDt;if(mk.respawn<=0){mk.group.visible=mk.pad.visible=true;}}else{mk.group.rotation.y+=rawDt*1.9;mk.holo.rotation.y-=rawDt*3.2;mk.group.position.y=mk.y+.78+Math.sin(now*.004+mk.phase)*.14;}}
     for(const ac of aegisCells){if(ac.respawn>0){ac.respawn-=rawDt;if(ac.respawn<=0){ac.group.visible=ac.pad.visible=true;}}else{ac.group.rotation.y+=rawDt*1.5;ac.r1.rotation.x+=rawDt*2.5;ac.group.position.y=ac.y+.92+Math.sin(now*.0045+ac.phase)*.14;}}
     if(healPopT>0){healPopT-=rawDt;if(healPopT<=0)$('heal-pop').style.opacity=0;}
-    if(hsPopT>0){hsPopT-=rawDt;if(hsPopT<=0)$('hs-pop').style.opacity=0;}
     if(warnPopT>0){warnPopT-=rawDt;if(warnPopT<=0)$('boss-warn').style.opacity=0;}
     if(medalT>0){medalT-=rawDt;if(medalT<=0)$('medal-pop').classList.remove('show');}
     if(masteryPopT>0){masteryPopT-=rawDt;if(masteryPopT<=0&&$('mastery-pop'))$('mastery-pop').classList.add('hidden');}
@@ -42365,7 +42480,9 @@
             const fy0 = findFloorYAt(me.x, me.y, me.z);
             spawnPlantStatue(me.x, fy0, me.z, me.yaw, save.outfit);
             if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t:'plantStatue', x:me.x, y:fy0, z:me.z, yaw:me.yaw, outfit:save.outfit });
-            takeDamage(999, (me.plantByName || 'BIO-ROOT') + ' 🌿', me.plantByTeam || 'red', me.plantById, false);
+            const hit = me.plantHit;
+            me.plantHit = null;
+            takeDamage(999, (hit?.byName || 'BIO-ROOT') + ' 🌿', hit?.byTeam || 'red', hit?.byId, false, hit);
           }
         } else if (me.plantStage > 0) {
           me.plantDecayT -= rawDt;
@@ -42941,16 +43058,15 @@
         if ((b.plantBloomT || 0) > 0) {
           b.plantBloomT -= rawDt;
           if (b.plantBloomT <= 0) {
+            const plantHit = b.plantHit;
             resetActorPlant(b);
             if (b.isBot) {
               const fy0 = findFloorYAt(b.x, b.y, b.z);
               const km = { victimName:b.name, x:b.x, y:b.y, z:b.z, isBioFinish:true };
               spawnPlantStatue(b.x, fy0, b.z, b.yaw || 0, b.outfit || 'runner');
-              if (bossMode) { disposeObject3D(b.mesh); scene.remove(b.mesh); delete actors[b.id]; onMyKill(km); }
-              else {
-                respawnOrDelayBot(b);
-                score[me.team]++; onMyKill(km); addKillFeed(formatKillFeedText(me.name, '🌿 OVERGROWN', b.name, 4), isGlitchMasteryActive(4) ? 'kf-mastery' : ''); updateScoreHUD(); checkWin();
-              }
+              if (plantHit) resolveRemoteBotHit(b, plantHit, healthPoints(b));
+              else if (bossMode) { disposeObject3D(b.mesh); scene.remove(b.mesh); delete actors[b.id]; onMyKill(km); }
+              else myBotKill(b, km, '🌿 OVERGROWN', 4);
             }
           }
           b.mesh.position.set(b.x, b.y-1.7, b.z);
@@ -43230,7 +43346,12 @@
                 if (b.team !== me.team) pushEnemyShotPing(b.x, b.y, b.z, b.id);
                 if (hm) {
                   if (targetEnt.isMe) { v17From(b.x, b.z); takeDamage(dmgBot, b.name, b.team, brGun ? b.id : null); }
-                  else if (isOnline && window.NeonNet && !targetEnt.isBot) window.NeonNet.sendEvent({ t:'hit', target:targetEnt.id, dmg:dmgBot, isHead:false, byId:b.id, byName:b.name, byTeam:b.team });
+                  else if (isOnline && window.NeonNet && !targetEnt.isBot) {
+                    const shotId = window.NeonNet.newId();
+                    window.NeonNet.sendEvent({ t: 'hit', matchId: onlineMatchId || null, botShot: true,
+                      shotId, hitId: shotId + '_' + targetEnt.id, target: targetEnt.id,
+                      dmg: dmgBot, isHead: false, byId: b.id, byName: b.name, byTeam: b.team });
+                  }
                   else if (targetEnt.isBot) {
                     const nearMe = Math.hypot(targetEnt.x - me.x, targetEnt.z - me.z) < 45 && Math.abs(targetEnt.y - me.y) < 14;
                     const hitPt = new THREE.Vector3(targetEnt.x, (targetEnt.y || 1.7) - .25, targetEnt.z);
@@ -43246,16 +43367,12 @@
                       hrElim(b.id, targetEnt.id, targetEnt);
                       respawnOrDelayBot(targetEnt);
                       if (brGun) {
-                        const remBr = getBrAliveCount();
-                        const kf = p55L(`☠️ ${b.name} ${brGun.ico} ${targetEnt.name} (${remBr} LEFT)`, `☠️ ${b.name} ${brGun.ico} ${targetEnt.name} (${remBr} ÜBRIG)`);
-                        addKillFeed(kf);
-                        if (isOnline && window.NeonNet) window.NeonNet.sendEvent({ t:'kf', text:kf });
+                        publishKillFeed(b.name, brGun.ico, targetEnt.name, { remaining: getBrAliveCount() });
                       } else {
-                        score[b.team] = (score[b.team] || 0) + 1;
+                        teamPoint(b.team);
                         if (p47.on) { if (b.team === me.team) p47OnAllyKill(b, { x: hitPt.x, y: hitPt.y + .25, z: hitPt.z }); else p47SetKfTag('', true); } // Phase 47
-                        const kf = `${b.name} 🔫 ${targetEnt.name}`; addKillFeed(kf); updateScoreHUD();
-                        if (isOnline && window.NeonNet) { window.NeonNet.sendEvent({ t:'kf', text:kf }); window.NeonNet.updateMeta({ score }); }
-                        checkWin();
+                        publishKillFeed(b.name, '🔫', targetEnt.name);
+                        if (!isOnline) checkWin();
                       }
                     }
                   }
@@ -43668,19 +43785,18 @@
               spawnSparks(cp, 0x00f0ff, 14); SFX.boomerangHit();
               boomerang.finisherTarget = a; boomerang.finisherT = 2.6; boomerang.finisherAge = 0; boomerang.sweetChimed = false;
               if (a.isBot) {
-                const killed = applyDamageToBot(a, WEAPONS[3].dmg); wmDamage(3, WEAPONS[3].dmg); // v0.23: nur XP, Flug & Pose unverändert
+                const killed = damageBotFromPlayer(a, WEAPONS[3].dmg, 3);
                 if (killed) {
                   const km = { victimName:a.name, x:a.x, y:a.y, z:a.z, wx:3 };
                   boomerang.finisherTarget = null; boomerang.finisherT = 0;
                   if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
-                  else { respawnOrDelayBot(a); score[me.team]++; onMyKill(km); addKillFeed(formatKillFeedText(me.name, '🪃', a.name, 3), isGlitchMasteryActive(3) ? 'kf-mastery' : ''); updateScoreHUD(); checkWin(); }
+                  else myBotKill(a, km, '🪃', 3);
                 } else {
                   a.stunT = 2.6; a.popT = 0; a.popStart = { x:a.x, y:a.y, z:a.z }; a.popTarget = { x:fx, y:fy, z:fz };
                   spawnComicPopup(a.x, a.y + .7, a.z, 'POP!', '#00f0ff');
                 }
               } else if (isOnline && window.NeonNet) {
-                lastOnlineHitMeta = { victimName:a.name, x:a.x, y:a.y, z:a.z, wx:3, t:performance.now() }; wmDamage(3, WEAPONS[3].dmg);
-                window.NeonNet.sendEvent({ t:'boomHit', target:a.id, dmg:WEAPONS[3].dmg, px:fx, py:fy, pz:fz, byId:me.id, byName:me.name, byTeam:me.team });
+                sendOnlineHit(a, WEAPONS[3].dmg, { wx: 3 }, { t: 'boomHit', px: fx, py: fy, pz: fz });
                 spawnComicPopup(a.x, a.y + .7, a.z, 'POP!', '#00f0ff');
               }
             }

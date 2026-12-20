@@ -610,7 +610,6 @@ input[type=range]{width:100%;accent-color:#00f0ff;height:22px}
 #scope-vignette .sv-v{position:absolute;left:50%;top:50%;width:1px;height:44vmin;transform:translate(-50%,-50%);background:linear-gradient(180deg,transparent,rgba(0,240,255,.55) 36%,transparent 48%,transparent 52%,rgba(0,240,255,.55) 64%,transparent)}
 #hitmark{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);border:2.5px solid var(--m);opacity:0;transition:opacity .09s,transform .09s}
 #hitmark.head{border-color:var(--y);border-width:3px;transform:translate(-50%,-50%) rotate(45deg) scale(1.28)}
-#hs-pop{position:absolute;left:62px;top:calc(52% + 97px);font-size:18px;line-height:22px;opacity:0;transition:opacity .16s}
 #heal-pop{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%) skewX(-10deg);color:#00ff88;font-weight:900;font-style:italic;font-size:18px;text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .25s}
 #boss-warn{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) skewX(-10deg);color:#ff3b5c;font-weight:900;font-style:italic;font-size:15px;letter-spacing:1.6px;text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s;text-align:center}
 
@@ -2031,13 +2030,11 @@ body.final-kill :is(#hud,#touch-ui,#spec-hud,#fall-fx,#medal-pop,#mastery-pop,#k
   #style-meter{top:38%}
   #combo-bar-hud{top:calc(38% + 46px)}
   #medal-pop{top:calc(38% + 88px)}
-  #hs-pop{top:calc(38% + 97px)}
 }
 @media (max-height:480px){
   #style-meter{top:58px;left:122px}
   #combo-bar-hud{top:62px;left:186px}
   #medal-pop{top:56px;left:238px}
-  #hs-pop{top:65px;left:286px}
 }
 
 /* Phase 25: Custom-Lobby CHAOS-REGELN & HUD Neon-Badges + Tracer/Kill-FX Cards */
@@ -3125,8 +3122,13 @@ body.spectating :is(#touch-ui,#crosshair,.hud-bot-left,.hud-bot-right,.hud-strea
 #hitmark::before,#hitmark::after{content:'';position:absolute;inset:0;transform:rotate(45deg);
   background:linear-gradient(currentColor,currentColor) left center/8px 2px no-repeat,linear-gradient(currentColor,currentColor) right center/8px 2px no-repeat}
 #hitmark::after{transform:rotate(-45deg)}
-#hitmark.head,#hitmark.kill{color:#ff2424;transform:translate(-50%,-50%) scale(1.45);filter:drop-shadow(0 0 4px rgba(255,36,36,.9))}
-#hitmark.kill{opacity:1!important;transform:translate(-50%,-50%) scale(1.7)}
+#hitmark i{position:absolute;pointer-events:none}
+#hitmark.head i{left:50%;top:-3px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);border-right:3px solid;border-bottom:3px solid}
+#hud #hitmark.shield-break{width:40px;height:40px;color:#44eaff}
+#hitmark.shield-break i{inset:2px;background:currentColor;clip-path:polygon(0 10%,42% 0,31% 32%,46% 35%,32% 60%,36% 41%,19% 39%,28% 13%,10% 18%,15% 60%,45% 88%,41% 100%,6% 65%)}
+#hitmark.shield-break::before{background:currentColor;transform:scaleX(-1);inset:2px;clip-path:polygon(0 10%,42% 0,38% 10%,10% 18%,15% 60%,45% 88%,41% 100%,6% 65%)}
+#hitmark.shield-break::after{display:none}
+#hitmark.v17-kill i{inset:5px;border:3px solid currentColor;box-shadow:0 0 0 2px #0e1014,inset 0 0 0 1px #0e1014;transform:rotate(45deg)}
 #crosshair.hit:not(.head) i{background:#f5f7fa!important;box-shadow:0 0 0 1px #000!important}
 #dnum-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:11}
 .dnum{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity;color:#f5f7fa;font:italic 900 19px "Segoe UI",Roboto,Arial,sans-serif;text-shadow:-1px -1px 0 #0e1014,1px -1px 0 #0e1014,-1px 1px 0 #0e1014,2px 2px 0 #0e1014}

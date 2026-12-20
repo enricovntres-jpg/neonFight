@@ -26,6 +26,7 @@
   let db = null, initPromise = null, serverOffset = 0;
   let roomId = null, myId = null, roomRef = null, myPlayerRef = null;
   let myLastProfile = null, joinedAt = 0;
+  let eventsQuery = null, posSeq = 0;
   let playersListener = null, metaListener = null, eventsListener = null, botsListener = null, metroListener = null, vegasListener = null, brListener = null, cubesListener = null, connListener = null;
   let lobbyWatchers = [], lbListener = null, lastLobbyWatchCb = null;
   let callbacks = {};
@@ -201,6 +202,7 @@
 
     myLastProfile = Object.assign({}, profile, {
       id: myId,
+      posSeq: ++posSeq,
       joinedAt: now,
       lastSeen: now
     });
@@ -233,7 +235,9 @@
     });
 
     // Echtzeit-Kampf-Events (Schüsse, Treffer, Kills, Slow-Mo, Match-Start)
-    eventsListener = roomRef.child("events").limitToLast(20).on("child_added", s => {
+    eventsQuery = roomRef.child("events").limitToLast(20);
+    eventsListener = eventsQuery.on("child_added", s => {
+      if (callbacks !== cbs) return;
       const ev = s.val();
       if (!ev || ev.from === myId || (ev.ts || 0) < joinedAt - 500) return;
       if (callbacks.onEvent) callbacks.onEvent(ev);
@@ -276,6 +280,7 @@
   function updatePlayer(patch) {
     if (!myPlayerRef) return;
     const data = Object.assign({}, patch, { lastSeen: serverNow() });
+    if (Number.isFinite(data.x) && Number.isFinite(data.z)) data.posSeq = ++posSeq;
     myLastProfile = Object.assign(myLastProfile || {}, data);
     myPlayerRef.update(data);
   }
@@ -283,6 +288,54 @@
   function updateMeta(patch) {
     if (!roomRef) return;
     roomRef.child("meta").update(Object.assign({}, patch, { updatedAt: serverNow() }));
+  }
+
+  // Nur bestätigte Snapshots ausliefern, insbesondere beim Siegpunkt und beim Deploy.
+  function changeMatch(transform) {
+    if (!roomRef) return Promise.resolve(false);
+    return roomRef.child("meta").transaction(transform, undefined, false)
+      .then(result => result.committed)
+      .catch(err => { console.warn("Match sync", err); return false; });
+  }
+
+  function beginWarmup(patch) {
+    return changeMatch(meta => {
+      if (!meta || meta.status === 'playing') return;
+      if (meta.status === 'warmup' && meta.preLobbyEndsAt > serverNow()) return;
+      return { ...meta, ...patch, status: 'warmup', updatedAt: serverNow() };
+    });
+  }
+
+  function startMatch(patch, fromWarmup, br) {
+    if (!roomRef) return;
+    const matchId = roomRef.push().key;
+    return changeMatch(meta => {
+      if (!meta || meta.status !== (fromWarmup ? 'warmup' : 'lobby')) return;
+      const now = serverNow();
+      return { ...meta, ...patch, status: 'playing', matchId, preLobbyEndsAt: 0,
+        deployAt: br ? now + 3000 : 0, score: { blue: 0, red: 0 }, updatedAt: now };
+    });
+  }
+
+  function scoreKill(matchId, killId, team, limit, round = null) {
+    if (!killId || (team !== 'blue' && team !== 'red')) return;
+    return changeMatch(meta => {
+      if (!meta || meta.status !== 'playing' || meta.matchId !== matchId) return;
+      const score = meta.score || { blue: 0, red: 0 };
+      if (score.kills?.[killId] || score.blue >= limit || score.red >= limit) return;
+      score.kills = { ...score.kills, [killId]: team };
+      score[team] = (score[team] || 0) + 1;
+      if (round) score.round = { ...round, winner: team };
+      return { ...meta, score, updatedAt: serverNow() };
+    });
+  }
+
+  function finishMatch(matchId) {
+    return changeMatch(meta => {
+      if (!meta || meta.status !== 'playing' || meta.matchId !== matchId) return;
+      return { ...meta, status: 'lobby', matchId: null, deployAt: 0,
+        score: { blue: 0, red: 0 }, updatedAt: serverNow() };
+    });
   }
 
   function updateBots(botsObj) {
@@ -360,7 +413,9 @@
     if (roomRef) {
       if (playersListener) roomRef.child("players").off("value", playersListener);
       if (metaListener) roomRef.child("meta").off("value", metaListener);
-      if (eventsListener) roomRef.child("events").off("child_added", eventsListener);
+      if (eventsQuery && eventsListener) eventsQuery.off("child_added", eventsListener);
+      eventsQuery = null;
+      callbacks = {};
       if (botsListener) roomRef.child("bots").off("value", botsListener);
       if (metroListener) roomRef.child("metro").off("value", metroListener);
       if (vegasListener) roomRef.child("vegas").off("value", vegasListener);
@@ -616,6 +671,11 @@
     joinRoom,
     updatePlayer,
     updateMeta,
+    beginWarmup,
+    startMatch,
+    scoreKill,
+    finishMatch,
+    newId: () => roomRef.push().key,
     updateBots,
     clearBots,
     updateMetro,
