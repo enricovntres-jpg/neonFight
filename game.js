@@ -165,7 +165,7 @@
     heavy: [['Standard build', 'Standard-Körper'], ['Taped wrists', 'Getapte Gelenke'], ['Broader frame', 'Breiterer Rahmen'], ['Pro sleeves', 'Pro-Sleeves'], ['Peak pro kit', 'Peak-Pro-Kit']],
     bio: [['No implants', 'Keine Implantate'], ['Vitality lines', 'Vital-Linien'], ['Forearm plating', 'Unterarm-Platten'], ['Shoulder plating', 'Schulter-Platten'], ['Full-body glow', 'Ganzkörper-Glow']]
   };
-  const V9_PATH_STAT = { money: ['CASH FLASH [V] · +$50 STYLE KILL', 'CASH FLASH [V] · +$50 STYLE-KILL'], cali: ['WALL MUSCLE-UP · FAST WALLRUN', 'WALL MUSCLE-UP · SCHNELLER WALLRUN'] };
+  const V9_PATH_STAT = { money: ['CASH FLASH [V] · +$50 STYLE KILL', 'CASH FLASH [V] · +$50 STYLE-KILL'], cali: ['WALL MUSCLE-UP · SAME WALL 1.55 s → 1.05 s', 'WALL MUSCLE-UP · GLEICHE WAND 1,55 s → 1,05 s'] };
   const V9_GD_HINT = { standard: ['Fair warm-up level', 'Faires Aufwärm-Level'], taktik: ['Faster aim, uses cover', 'Schneller, nutzt Deckung'], elite: ['Pro reflexes, hard flanks', 'Profi-Reflexe, harte Flanken'] };
   function v9Txt(p) { return p[settings.lang === 'de' ? 1 : 0]; }
   function v9Flex(a, t) { return v9Txt((V9_FLEX[a] || V9_FLEX.street)[Math.max(0, Math.min(4, t | 0))]); }
@@ -4751,6 +4751,7 @@
       addKillFeed(`BOUNTY CLAIMED +$${activeBounty.cash} · +${activeBounty.fame} FANS`);
       pushPhoneLog(activeBounty.sponsor, `${me.name} claimed the bounty: +$${activeBounty.cash}.`, true);
       SFX.medal(4);
+      hrBanner(p55L('BOUNTY CLAIMED', 'KOPFGELD KASSIERT'), `+$${formatCashDots(activeBounty.cash)}`, true);
       ppToast('SPONSOR BOUNTY', `+$${formatCashDots(activeBounty.cash)}`, 5);
       nwFeat('bounty', `CLAIMED $${activeBounty.cash.toLocaleString('en-US')} SPONSOR BOUNTY`, `${nwMe()} · TARGET ${String(activeBounty.targetName).toUpperCase()} DOWN · ${nwWhere()}`); // v0.21
       activeBounty = null; bountyTimer = 24;
@@ -4836,6 +4837,7 @@
   function hrBanner(title, sub, shutdown) {
     const el = $('hr-banner'); if (!el) return;
     el.querySelector('b').textContent = title; el.querySelector('small').textContent = sub;
+    el.classList.toggle('comic-frame', !!shutdown);
     el.classList.toggle('shutdown', !!shutdown); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     clearTimeout(hr.bannerT); hr.bannerT = setTimeout(() => el.classList.remove('on'), 2000);
   }
@@ -11508,6 +11510,7 @@
     const sel = $('sel-map'); if (!sel) return;
     const id = shownArenaId();
     paintArenaArt($('arena-card-art'), id, id === 'custom' ? getCustomMapData() : null);
+    if (menuHeroProps) syncHeroArena(menuHeroProps);
     const nm = $('arena-card-name'), sb = $('arena-card-sub'), art = $('arena-card-art');
     if (id === 'custom') { // v0.7: MAP STUDIO-Karte
       const d = getCustomMapData();
@@ -12642,7 +12645,7 @@
         const on = save.archetype === a;
         const pips = [1, 2, 3, 4].map(t => `<span class="v9-pip${act >= t ? ' on' : ''}"><b>${t}</b><small>${escHtml(v9Flex(a, t))}</small></span>`).join('');
         return `<button type="button" class="sp-arch v9-arch${on ? ' on' : ''}" data-arch="${a}">
-          <span class="v9-arch-top"><i class="v9-emb">${V9_ICO['arch_' + a] || ''}</i><span><b class="sp-arch-name">${escHtml(p48ArchName(a)).replace('//', '<span>//</span>')}</b>
+          <span class="v9-arch-top"><i class="v9-emb">${V9_ICO['arch_' + a] || ''}</i><span><b class="sp-arch-name">${escHtml(p48ArchName(a)).replace(' // ', ' <span>//</span><br>')}</b>
           <small class="v9-tagline">${escHtml(v9Txt(V9_ARCH_TAG[a] || V9_ARCH_TAG.street))}</small></span></span>
           <span class="v9-pips">${pips}</span>
           <em class="sp-arch-cta">${i18nT(on ? 'sp.selected' : 'sp.select')}</em></button>`;
@@ -12666,23 +12669,6 @@
   }
   // ===== v0.35: CAREER SHOWCASE STAGE (Live-3D-Runner + Stat-/Perk-Breakdown) =====
   const crStage = { on: false, ctx: null, pulseAt: 0 };
-  const CR_ARCH_STATS = {
-    street: [
-      { k: ['STYLE / FLEX', 'STYLE / FLEX'], v: 96 },
-      { k: ['CASH FLOW', 'CASH-FLOW'], v: 92 },
-      { k: ['AGILITY', 'AGILITÄT'], v: 84 }
-    ],
-    heavy: [
-      { k: ['MOBILITY', 'MOBILITÄT'], v: 95 },
-      { k: ['POWER BUILD', 'POWER-BUILD'], v: 92 },
-      { k: ['STYLE / FLEX', 'STYLE / FLEX'], v: 82 }
-    ],
-    bio: [
-      { k: ['VITALITY FX', 'VITAL-FX'], v: 96 },
-      { k: ['CASH FLOW', 'CASH-FLOW'], v: 88 },
-      { k: ['PRECISION', 'PRÄZISION'], v: 90 }
-    ]
-  };
   function crTriggerShowcasePop() {
     crStage.pulseAt = performance.now();
     const p = $('cr-stage-panel');
@@ -12753,11 +12739,6 @@
     if ($('cr-sc-tag')) $('cr-sc-tag').textContent = v9Txt(V9_ARCH_TAG[arch] || V9_ARCH_TAG.street);
     if ($('cr-sc-name')) $('cr-sc-name').innerHTML = escHtml(p48ArchName(arch)).replace('//', '<span>//</span>');
     if ($('cr-sc-desc')) $('cr-sc-desc').textContent = i18nT('arch.' + arch + 'Desc');
-    const stBox = $('cr-sc-stats');
-    if (stBox) {
-      const list = CR_ARCH_STATS[arch] || CR_ARCH_STATS.street;
-      stBox.innerHTML = list.map(s => `<div class="cr-stat"><div class="cr-stat-h"><span>${escHtml(v9Txt(s.k))}</span><b>${s.v}</b></div><div class="cr-stat-bar"><i style="width:${s.v}%"></i></div></div>`).join('');
-    }
     const pkBox = $('cr-sc-perks');
     if (pkBox) {
       const nextTier = act < 4 ? `${p48TierName(act + 1)}: ${v9Flex(arch, act + 1)}` : i18nT('sp.maxed');
@@ -12937,7 +12918,11 @@
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
   ])).then(()=>{
     threeReady=true; initScene(); updateEngineStatus();
-    { const sp = $('fx-splash'); if (sp) setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 450); }, Math.max(0, 1800 - performance.now())); } // Phase 55
+    const splash = $('fx-splash');
+    if (splash) requestAnimationFrame(() => {
+      splash.classList.add('out');
+      setTimeout(() => splash.remove(), 450);
+    });
     // Optionaler GLTFLoader (r128) für spätere Custom .glb Charakter-Skins aus assets/models/
     loadScript([
       'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
@@ -14279,12 +14264,12 @@
     if ($('cb-mult')) $('cb-mult').textContent = `x${trickCombo.mult}`;
     if (pulse) { hud.classList.remove('pop'); void hud.offsetWidth; hud.classList.add('pop'); }
   }
-  function cashInTrickCombo() {
+  function cashInTrickCombo(confirmedKill = false) {
     if (trickCombo.chain.length < 2) { resetTrickCombo(); return; }
     const mult = trickCombo.mult;
     const bonusFame = Math.max(15, Math.round(trickCombo.pts * 0.48 * mult));
     const bonusStyle = Math.min(85, Math.round(14 * mult));
-    awardFans(null, Math.min(15, bonusFame), 'style');
+    const fansGained = awardFans(null, Math.min(15, bonusFame), 'style');
     matchFame = Math.min(999, matchFame + Math.min(45, bonusFame));
     styleMeter.points = Math.min(360, styleMeter.points + bonusStyle);
     styleMeter.timer = Math.max(styleMeter.timer, 3.6);
@@ -14297,6 +14282,7 @@
     if (mult >= 3) CROWD.swell('pop');
     trickCombo.cashInT = EDGE_BADGE_DUR;
     renderTrickComboUI(false, true);
+    if (confirmedKill) showCaptureStamp(trickCombo.types, mult, fansGained);
     trickCombo.chain = []; trickCombo.types = []; trickCombo.pts = 0; trickCombo.timer = 0;
   }
   function pushTrickCombo(type, label, pts) {
@@ -14321,7 +14307,8 @@
       renderTrickComboUI(true);
       if (isKillFinisher && trickCombo.chain.length >= 3) {
         // Kill schließt eine fette 3+ Parkour-Kette sofort mit Extra-Punch ab!
-        cashInTrickCombo();
+        // All other finishers here come from onMyKill. A rocket can also burst without a kill.
+        cashInTrickCombo(type !== 'rocket_airburst');
       }
     }
   }
@@ -14334,6 +14321,7 @@
     return { idx, info: STYLE_RANKS[idx] };
   }
   function resetStyleMeter() {
+    hideCaptureStamp();
     styleMeter.points = 0; styleMeter.rankIdx = 0; styleMeter.timer = 0; styleMeter.tricks = []; styleMeter.lastType = ''; styleMeter.popT = 0; styleMeter.showT = 0;
     if ($('style-meter')) $('style-meter').classList.add('hidden');
     resetTrickCombo();
@@ -16900,6 +16888,20 @@
     return g;
   }
   // Phase 51: F07-Plattform + riesiges, dezentes "07 / FLEXSTAX"-Wasserzeichen (3D, damit es HINTER dem Runner liegt)
+  // Repaint the existing backdrop only when the selected preview changes.
+  function syncHeroArena(group) {
+    const art = $('arena-card-art'), bg = group.userData.arena;
+    if (!bg || !art || !art._apCv || bg.key === art._apKey) return;
+    const ctx = bg.texture.image.getContext('2d');
+    ctx.drawImage(bg.skyline, 0, 0);
+    ctx.save();
+    ctx.globalAlpha = .68;
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(art._apCv, 0, 0, 480, 300, 204, 100, 616, 440);
+    ctx.restore();
+    bg.key = art._apKey;
+    bg.texture.needsUpdate = true;
+  }
   function ensureMenuHeroProps() {
     if (menuHeroProps || !previewGroup) return menuHeroProps;
     const g = new THREE.Group();
@@ -16922,6 +16924,10 @@
     }
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(26, 9.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), fog: false }));
     sky.position.set(0, 3.3, -4.72); g.add(sky);
+    const skyline = sc.cloneNode();
+    skyline.getContext('2d').drawImage(sc, 0, 0);
+    g.userData.arena = { skyline, texture: sky.material.map };
+    syncHeroArena(g);
     // Architektur-Säulen (dunkles Graphit) mit Signalrot-/Weiß-Kantenlicht
     const colM = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: .62, metalness: .45 });
     [-9, -6.4, -3.9, 3.9, 6.4, 9].forEach((x, i) => {
@@ -22421,6 +22427,7 @@
     const b = $('btn-next-match'), stake = L.mode === 'wager' ? Math.max(0, wagerSelStake || 0) : 0, broke = stake > 0 && save.cash < stake;
     b.disabled = broke;
     b.textContent = broke ? p61L('NOT ENOUGH CASH', 'NICHT GENUG CASH') : i18nT('pm.nextMatch') + (stake > 0 ? ` · $${formatCashDots(stake)}` : '');
+    showBestKillTime();
     v17.endAt = performance.now();
   }
   function v17OnMap(map, fn) { // Startfunktionen lesen die Arena aus sel-map -> für den Start festnageln, Auswahl des Spielers danach wiederherstellen
@@ -32209,7 +32216,7 @@
     const b = $('gulag-banner'); if (!b) return;
     if ($('gb-title')) $('gb-title').textContent = title;
     if ($('gb-sub')) $('gb-sub').textContent = sub;
-    b.className = 'hidden'; void b.offsetWidth; b.className = cls;
+    b.className = 'comic-frame hidden'; void b.offsetWidth; b.className = 'comic-frame ' + cls;
   }
   // Rundengrund ohne Emojis; online kommt er evtl. in der Sprache des Gegners an
   function gulagReasonText(r) {
@@ -35435,6 +35442,7 @@
   }
   function enfBanner(tk, sk, vars, ms = 3600) {
     const el = $('enf-banner'); if (!el) return;
+    el.classList.toggle('comic-frame', tk === 'enf.deployed');
     $('enf-banner-t').textContent = i18nT(tk, vars); $('enf-banner-s').textContent = i18nT(sk, vars);
     el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     clearTimeout(enf.banT); enf.banT = setTimeout(() => el.classList.add('hidden'), ms);
@@ -35841,6 +35849,7 @@
     updateScoreHUD(); updateWeapHUD(false); updateSkillHUD(); updateBarricadeHUD(); updateCrowsHUD(); updateAmmoHUD(); updateMedkitHUD(); updateInputPrompts();
     elvReset(); voxReset(); // v0.31
     pendingBurst = null; resetFrameStats();
+    captureUI.start = performance.now(); hideCaptureStamp();
     running=true; lxMatchStart(); p56Start(); resetChatUI(); showOnboardTip(); p47Setup(); p49StartMatch(); p57MatchStart(); try { p58MatchStart(); } catch (e) {} p60.pk = false; setTimeout(p59Prewarm, 300); p51BurstReset(); updateFlowLabHUD(); updateBrHUD(); if (battleRoyaleMode) { updateWeapLabel(); updateBarricadeHUD(); } syncTouchVisibility(); renderChaosHudBadges();
     p61U.lockedInMatch = document.pointerLockElement === $('game-canvas'); // Phase 61: verspätetes Unlock-Event des Vor-Matches darf keine Pause öffnen
     if (p61T.on) p61TutPlaced(); // Phase 61: TRAINING // 00 – Spawn an Checkpoint 1, Sektor-Label, Tutorial-HUD
@@ -40097,6 +40106,40 @@
   if ($('p49-mvp')) $('p49-mvp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); p49EndMvp(); });
 
   // ---------- [F9] CLEAN-HUD PROMO-MODUS ----------
+  // Recording aids are session-only. The existing style and highlight systems own scoring.
+  const captureUI = { start: 0, timer: 0 };
+  function hideCaptureStamp() {
+    clearTimeout(captureUI.timer);
+    $('capture-stamp').classList.add('hidden');
+  }
+  function showCaptureStamp(types, mult, fansGained) {
+    if (!(TRAILER_MODE || p49.clean || $('capture-guide').checked)) return;
+    const moves = {
+      grapple: p55L('GRAPPLE', 'HAKEN'), wallrun: p55L('WALLRUN', 'WANDLAUF'),
+      wallclimb: p55L('CLIMB', 'KLETTERN'), salto: 'SALTO', slide: 'SLIDE',
+      backdive: 'DIVE', zip_launch: p55L('ZIPLINE', 'SEILBAHN'), jump_pad: p55L('JUMP', 'SPRUNG'),
+      muscleup: 'MUSCLE-UP', drone_surf: 'SURF', perfect_boom: p55L('PERFECT', 'PERFEKT')
+    };
+    let move = p55L('COMBO', 'KOMBO');
+    for (const type of types) if (moves[type]) move = moves[type];
+    const el = $('capture-stamp');
+    el.querySelector('b').textContent = move + ' ×' + mult;
+    el.querySelector('small').textContent = '+' + fansGained + ' FANS';
+    clearTimeout(captureUI.timer);
+    el.classList.remove('hidden');
+    captureUI.timer = setTimeout(hideCaptureStamp, 950);
+  }
+  function showBestKillTime() {
+    const el = $('capture-time');
+    el.classList.toggle('hidden', !bestHighlight);
+    if (!bestHighlight) return;
+    const seconds = Math.max(0, (bestHighlight.at - captureUI.start) / 1000);
+    const tenths = Math.floor(seconds * 10);
+    const mm = String(Math.floor(tenths / 600)).padStart(2, '0');
+    const ss = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    el.textContent = p55L('BEST KILL', 'BESTER ABSCHUSS') + ' // ' + mm + ':' + ss + '.' + tenths % 10;
+  }
+  $('capture-guide').onchange = e => $('capture-frame').classList.toggle('hidden', !e.target.checked);
   function p49ToggleClean(force) {
     p49.clean = typeof force === 'boolean' ? force : !p49.clean;
     document.body.classList.toggle('p49-clean', p49.clean);
@@ -40115,6 +40158,11 @@
     if (e.code === 'F1') { // v0.15: Steuerung nur auf Abruf (nie als Textleiste im Kampf)
       e.preventDefault();
       if (!e.repeat && running && !chatTyping) v15Help($('v15-help') && $('v15-help').classList.contains('hidden'));
+      return;
+    }
+    if (e.code === 'F8') {
+      e.preventDefault();
+      if (!e.repeat) $('capture-guide').click();
       return;
     }
     if (e.code !== 'F9') return;

@@ -1230,6 +1230,21 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     <circle cx="1090" cy="560" r="190" fill="#ffd7a0"/>
     <path fill="#160c10" d="M0 900V610h90v-70h70v120h60V500h110v190h80V590h90v60h70V470h60v-40h20v40h40v220h90V600h120v80h80V520h130v160h70V440h50v-60h12v60h58v230h90V580h120v110h90V560h100v340z"/>
     <path fill="#0e1014" d="M0 900V760h220l60-50h140l90 70h200v120z"/>
+    <!-- Independent action layers, in the same 1600 × 900 coordinate system as the skyline. -->
+    <g id="sp-target" transform="translate(272 446)">
+      <path fill="#0e1014" d="M-19 54l5-44-13-20 11-16h32l11 16-13 20 5 44h-12l-7-32-7 32z"/>
+      <circle cy="-40" r="13" fill="#0e1014"/>
+      <g fill="none" stroke="#fff1d2" stroke-width="4">
+        <circle cy="-9" r="39"/><path d="M-57-9h29m56 0h29M0-66v26m0 62v26"/>
+      </g>
+      <circle cy="-9" r="6" fill="#ff2424"/>
+    </g>
+    <g id="sp-grapple" fill="none" stroke-linejoin="round">
+      <path d="M122 717L906 270" stroke="#08090c" stroke-width="16"/>
+      <path d="M122 714L906 267" stroke="#00f0ff" stroke-width="5"/>
+      <path d="M174 656L480 482M397 599L687 434M615 386L794 284" stroke="#ff4545" stroke-width="3"/>
+      <path d="M835 301l30-37 34 3-10 35-38 10 16-19z" stroke="#0e1014" stroke-width="6" fill="#e1eeef"/>
+    </g>
     <!-- Runner -->
     <g transform="translate(980 150)">
       <path fill="#0e1014" d="M-190 750c10-200 60-330 140-370-60-40-90-110-80-200 10-110 90-170 180-165 100 5 170 80 165 195-3 80-30 135-80 170 90 40 150 160 170 370z"/>
@@ -1240,6 +1255,13 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <path fill="#f5f7fa" d="M6 264l13 4-2 17-10-5zM23 270l13 2v20l-12-4zM40 273h15l-1 22h-13zM59 272l13-3 1 19-12 5zM76 267l12-5-5 18-7 6z"/>
       <path class="gl" fill="#fff" d="M30 262l5 13 13 5-13 5-5 13-5-13-13-5 13-5zM74 256l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
       <path fill="#f5f7fa" d="M-60 385l60 60 40 190-24 8-50-175-55-55zM160 385l-55 62-30 188 24 8 40-172 52-55z"/>
+      <g id="sp-weapon" transform="translate(209 475) rotate(-54)" stroke="#08090c" stroke-width="7">
+        <path fill="#161c27" d="M-102-19h81l20-22h137l26 14h72v38h-91l-29 17h-127l-43 14h-46z"/>
+        <path fill="#0c1017" d="M233-16h59v-7h34v27h-93zM16 21L-9 96h33l31-75m25 0 15 75 47-7-25-68M46-43v-21h53v21"/>
+        <path stroke="#ff3838" d="M-8-19h129m22 13h68"/>
+        <path fill="#c58f6e" d="M-20 56l36-19 24 11-7 39-39 14-32-20z"/>
+        <path fill="#1b1f27" d="M-36 67l42 35-107 93-44-78z"/>
+      </g>
       <!-- Cash-Fächer -->
       <g transform="translate(-190 500)">
         <g fill="#2f8a5a" stroke="#d9f5e4" stroke-width="4">
@@ -1275,11 +1297,11 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
   <div class="fk-dim"></div><div class="fk-vig"></div>
   <div id="fk-flash"></div>
   <div class="fk-bar fk-top"></div><div class="fk-bar fk-bot"></div>
-  <div id="fk-banner"><b>GAME WINNING KILL</b></div>
+  <div id="fk-banner"><b class="comic-frame"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i>GAME WINNING KILL</b></div>
   <div id="fk-name"></div><div class="fk-skip">▶▶</div>
   <!-- v0.19: FINAL KILLCAM (Replay) -->
   <div id="kc-cut"></div>
-  <div id="kc-ui"><div class="kc-t">FINAL KILLCAM</div><div class="kc-n"><b id="kc-k"></b><i>✕</i><b id="kc-v"></b></div><div id="kc-tag" class="hidden">TRICKSHOT // AIRBORNE</div></div>
+  <div id="kc-ui" class="comic-frame"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><div class="kc-t">FINAL KILLCAM</div><div class="kc-n"><b id="kc-k"></b><i>✕</i><b id="kc-v"></b></div><div id="kc-tag" class="hidden">TRICKSHOT // AIRBORNE</div></div>
   <div class="kc-skip"><span class="kc-key">[SPACE] SKIP</span><span class="kc-tap">TAP TO SKIP</span></div>
 </div>
 
@@ -2318,6 +2340,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     <div class="set-row"><div class="set-head"><b data-i18n="set.dead">Stick deadzone</b> <span id="val-dead">14%</span></div><input type="range" id="s-dead" min="0.05" max="0.32" step="0.01"></div>
     <div class="set-mute-row"><button class="btn btn-g" id="t-musicmute">🎵 MUSIC: ON</button><button class="btn btn-g" id="t-sfxmute">🔊 SFX: ON</button><button class="btn btn-g" id="t-announcermute">🎙️ CASTER: ON</button><button class="btn btn-g" id="t-crowdmute">🏟️ CROWD: ON</button></div>
     <div class="row"><button class="btn btn-g" id="t-autosprint">AUTO-SPRINT: ON</button><button class="btn btn-g" id="t-rumble">🎮 VIBRATION: ON</button></div>
+    <label class="row capture-option"><input id="capture-guide" type="checkbox" autocomplete="off"><span data-de="9:16-SCHNITTHILFE [F8] · KOMBO-STEMPEL">9:16 CROP GUIDE [F8] · COMBO STAMP</span></label>
     <div class="row"><button class="btn btn-g" id="t-fps">📊 FPS COUNTER: ON</button></div>
     <div class="row"><button class="btn btn-g" id="t-lethalfx">✂️ LETHAL FX: ON</button></div>
     <div class="row"><button class="btn btn-g" id="t-touchhide">TOUCH WITH PAD: OFF</button></div>
@@ -2391,7 +2414,6 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
                 <p class="cr-stage-desc" id="cr-sc-desc"></p>
               </div>
             </div>
-            <div class="cr-stage-stats" id="cr-sc-stats"></div>
             <div class="cr-stage-perks" id="cr-sc-perks"></div>
           </div>
         </aside>
@@ -2487,6 +2509,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 
   <div class="card end-card pm-card">
     <p id="end-sub" class="pm-sub"></p>
+    <div id="capture-time" class="hidden"></div>
     <div id="v17-card" class="v17-card"></div>
     <div id="rk-post" class="rk-post hidden"></div>
     <div id="wm-end"></div>
@@ -2579,6 +2602,8 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 
 <!-- INGAME HUD (SPIDER-VERSE COMIC-STYLE) -->
 <div id="hud" class="hidden">
+  <div id="capture-frame" class="hidden" aria-hidden="true"></div>
+  <div id="capture-stamp" class="comic-frame hidden"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><b></b><small></small></div>
   <!-- PHASE 46: QUICK-CHAT [N] + ALLIANZ-LIVE-CHAT [ENTER] + 1-ZEILEN-ONBOARDING -->
   <div id="onboard-tip" class="onboard-tip hidden" data-i18n="tip.onboard">WALLRUN · BACK-DIVE · DROP FLOORS → EARN FANS &amp; SPONSOR FLEX</div>
   <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
@@ -2652,7 +2677,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     <div class="mm-head"><span id="mm-status">RADAR</span><span class="mm-n" id="mm-compass">N</span></div>
   </div>
   <div id="enf-hud" class="hidden"><div class="enf-head"><span id="enf-name">ENFORCER // 00</span><span id="enf-hp-txt">900</span></div><div class="enf-bar"><i id="enf-hp-fill"></i></div><div class="enf-dir"><b id="enf-arrow">▲</b><span id="enf-dist"></span></div></div>
-  <div id="enf-banner" class="hidden"><b id="enf-banner-t"></b><small id="enf-banner-s"></small></div>
+  <div id="enf-banner" class="hidden"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><b id="enf-banner-t"></b><small id="enf-banner-s"></small></div>
   <div id="heavy-tag" class="hidden"></div>
   <div id="boss-hud" class="hidden"><div class="boss-head"><span>💀 TITAN-X</span><span id="boss-hp-txt">1400 / 1400</span></div><div class="boss-bar"><div id="boss-hp-fill"></div></div></div>
   <!-- PHASE 21: GOLDENER HIGH-ROLLER WAGER LIVE-POTT OBEN IM MATCH-HUD -->
@@ -2670,7 +2695,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     </div>
   </div>
   <!-- NEON GULAG: 1v1 RUNDEN-HUD, COUNTDOWN & 3s-OVERTIME-FLAGGE -->
-  <div id="gulag-hud" class="hidden"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i>
+  <div id="gulag-hud" class="comic-frame hidden"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i>
     <div class="gh-head"><span id="gh-round">GULAG ROUND 1</span><span id="gh-timer">0:30</span></div>
     <div class="gh-weap" id="gh-weap">WEAPON: TACTICAL PISTOL • PURE SKILL</div>
     <div id="gh-flag-wrap" class="mh-cap-wrap hidden">
@@ -2678,7 +2703,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <div class="mh-cap-bar"><div id="gh-flag-fill"></div></div>
     </div>
   </div>
-  <div id="gulag-banner" class="hidden"><i class="cp-f"></i><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><div class="gb-title" id="gb-title">ROUND 1</div><div class="gb-sub" id="gb-sub">START IN 3...</div></div>
+  <div id="gulag-banner" class="comic-frame hidden"><i class="cp-f"></i><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><div class="gb-title" id="gb-title">ROUND 1</div><div class="gb-sub" id="gb-sub">START IN 3...</div></div>
   <!-- PHASE 31 & 32: BACKROOMS ROYALE (32) HUD, EBENEN-ANZEIGE & 3D-ZONEN-INDIKATOR -->
   <!-- v0.15: BR-Status als EINE Editorial-Pill: Lebende · Ebene · Zonen-Countdown (Pfeil-Pill nur außerhalb der Zone) -->
   <div id="br-hud" class="hidden">
@@ -2701,7 +2726,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
   <div id="bounty-hud" class="hidden"><span class="bty-tag" data-de="💎 SPONSOR-KOPFGELD">💎 SPONSOR BOUNTY</span><b id="bounty-txt">TARGET: CYBER-1 (+$750 • +250⭐)</b></div>
   <!-- v0.13: HIGH-ROLLER Bounty-Pill, Shutdown-Banner, [O]-Phone-Badge & Live-Push-Toast -->
   <div id="hr-pill" class="hidden"></div>
-  <div id="hr-banner" role="status"><b></b><small></small></div>
+  <div id="hr-banner" role="status"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><b></b><small></small></div>
   <div id="pp-badge"><kbd>O</kbd> PHONE</div>
   <!-- v0.15: Steuerung nur noch auf Abruf ([F1]) bzw. im ESC-Pausenmenü – nie als Textleiste im Kampf -->
   <div id="v15-help" class="hidden" role="dialog" aria-label="Controls"><div class="v15-help-card"><div class="v15-help-h"><b>CONTROLS</b><kbd>F1</kbd></div><div class="v15-keys" id="v15-help-keys"></div></div></div>

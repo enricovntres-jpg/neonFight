@@ -1496,13 +1496,13 @@ body.final-kill :is(#hud,#touch-ui,#spec-hud,#fall-fx,#medal-pop,#mastery-pop,#k
 #t-barricade{right:92px;bottom:176px;width:58px;height:44px;font-size:10px;border-color:#f59e0b;color:#fde047;background:rgba(34,22,6,.82)}
 /* Phase 17: NEON GULAG 1v1 Tactical HUD & Round Banner */
 /* Comic-Panel: Tusche-Rahmen (4px) + Ben-Day-Punkte + harter Cyan/Magenta-Versatz, ohne Blur */
-#gulag-hud,#gulag-banner{--cp:polygon(14px 0,100% 3px,calc(100% - 14px) 100%,0 calc(100% - 4px));--ink:#131627;--split:#3a0b22;--dot:rgba(0,240,255,.2);isolation:isolate}
+.comic-frame{--stroke:4px;--cyan:#00F0FF;--magenta:#FF1E4D;--cp:polygon(14px 0,100% 3px,calc(100% - 14px) 100%,0 calc(100% - 4px));--ink:#131627;--split:#3a0b22;--dot:rgba(0,240,255,.2);isolation:isolate}
 .cp{position:absolute;inset:0;z-index:-1;clip-path:var(--cp)}
-.cp-c{background:#00F0FF;transform:translate(-5px,-4px)}
-.cp-m{background:#FF1E4D;transform:translate(6px,5px)}
+.cp-c{background:var(--cyan);transform:translate(-5px,-4px)}
+.cp-m{background:var(--magenta);transform:translate(6px,5px)}
 .cp-k{background:#000}
 .cp-k::before{
-  content:'';position:absolute;inset:4px;clip-path:var(--cp);
+  content:'';position:absolute;inset:var(--stroke);clip-path:var(--cp);
   background:radial-gradient(circle,var(--dot) 1.4px,transparent 1.8px) 0 0/7px 7px,linear-gradient(108deg,var(--ink) 0 64%,var(--split) 64%);
 }
 #gulag-hud{
@@ -3211,10 +3211,9 @@ body.p49-mvp-on #end-screen :is(.end-card,.champ-banner,#podium-labels,.pmr-show
   padding:6px 12px;background:rgba(17,19,23,.9);border:1px solid #2a2f3a;border-left:3px solid #ff2424;color:#f5f7fa;font-size:10.5px;font-weight:900;letter-spacing:1.4px
 }
 .p49-clean-toast.fade{opacity:0}
-body.p49-clean #hud>*:not(#crosshair):not(#hitmark){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+body.p49-clean #hud>*:not(#crosshair):not(#hitmark):not(#capture-frame):not(#capture-stamp){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 body.p49-clean :is(#spec-hud,#p48-contract,#emote-active-bar){opacity:0!important;pointer-events:none!important}
-body.p49-clean #end-screen :is(.end-card,.champ-banner,#podium-labels,.pmr-showcase){opacity:0!important;pointer-events:none!important}
-body.p49-clean .p49-mvp-skip{opacity:0}
+
 
 /* =====================================================================
    PHASE 50: VISUAL POLISH – Post-Match / Podium / Rewards im Item-Shop-Look
@@ -3804,8 +3803,8 @@ span.stier-btn{display:flex;align-items:center;justify-content:center;gap:4px}
 #fx-splash h1 i{color:#ff2424}
 #fx-splash b{display:block;margin:8px 0 12px;font-size:clamp(11px,1.5vw,18px);letter-spacing:3px}
 #fx-splash .sp-line{display:block;width:min(440px,80vw);height:2px;background:rgba(245,247,250,.2);overflow:hidden}
-#fx-splash .sp-line i{display:block;width:100%;height:100%;background:#ff2424;transform-origin:left;animation:p55load 1.8s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes p55load{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#fx-splash .sp-line i{display:block;width:36%;height:100%;background:#ff2424;animation:p55load 1.15s ease-in-out infinite alternate}
+@keyframes p55load{from{transform:translateX(0)}to{transform:translateX(178%)}}
 @keyframes p55glint{from{opacity:.15}to{opacity:1}}
 @keyframes p55gone{to{visibility:hidden}}
 /* --- PHASE 53: PFADE, FLEX-RAD, ADVANCED SETTINGS --- */
@@ -4434,11 +4433,9 @@ body.touch-active #pp-badge{display:none}
   padding:18px max(24px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
 }
 #sponsor-screen .cr-path-pane:not(.hidden){
-  flex:1 1 auto;
-  display:flex;
-  align-items:center;
-  min-height:0;
+  flex:1 0 auto;display:flex;align-items:safe center;
 }
+#sponsor-screen .cr-pane{flex-shrink:0}
 .cr-split{
   width:100%;
   display:grid;
@@ -4447,6 +4444,7 @@ body.touch-active #pp-badge{display:none}
   align-items:stretch;
 }
 .cr-col-left{
+  container-type:inline-size;
   display:flex;flex-direction:column;justify-content:center;
   gap:12px;min-width:0;
 }
@@ -4663,17 +4661,6 @@ body.touch-active #pp-badge{display:none}
 .cr-stage-desc{
   margin:7px 0 0;font-size:12.5px;font-weight:700;line-height:1.35;color:#d6dce8;
 }
-.cr-stage-stats{
-  flex:none;
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
-  padding:14px 16px 10px;
-  background:rgba(10,12,18,.9);
-}
-.cr-stat{display:flex;flex-direction:column;gap:5px;min-width:0}
-.cr-stat-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10.5px;font-weight:900;letter-spacing:1px;color:#aeb7c6}
-.cr-stat-h b{font-size:13px;color:#fff;font-variant-numeric:tabular-nums}
-.cr-stat-bar{height:7px;background:#05070b;border:2px solid #000;overflow:hidden}
-.cr-stat-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cr-a),var(--cr-b));transition:width .24s cubic-bezier(.2,.9,.3,1)}
 .cr-stage-perks{
   flex:none;
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
@@ -4706,4 +4693,76 @@ body.touch-active #pp-badge{display:none}
 @media (prefers-reduced-motion:reduce){
   .cr-stage-panel.cr-pop{animation:none}
   .cr-stat-bar i{transition:none}
+}
+/* Career: the available column width determines the emblem position. */
+#sponsor-screen .cr-col-left .sp-arch-name{white-space:normal;line-height:1.12}
+#sponsor-screen .cr-col-left :is(.v9-pip,.v9-statline,.v9-tagline){overflow-wrap:anywhere}
+@container (max-width:730px){
+  #sponsor-screen .cr-col-left .v9-arch-top{flex-direction:column;align-items:flex-start}
+  #sponsor-screen .cr-col-left .sp-arch{padding:12px;gap:8px}
+  #sponsor-screen .cr-col-left .sp-arch-name{font-size:17px}
+  #sponsor-screen .cr-col-left .v9-path{grid-template-columns:42px minmax(0,1fr)}
+  .v9-path-art{width:42px;height:40px}
+}
+@media (max-height:800px){
+  #sponsor-screen .cr-path-pane:not(.hidden){align-items:flex-start}
+  #sponsor-screen .ax-body{padding-top:10px}
+  #sponsor-screen .cr-col-left{gap:7px}
+  #sponsor-screen .cr-col-left .sp-arch{padding:10px;gap:6px}
+}
+
+/* Anchor the match controls to the stage even on ultrawide screens. */
+@media (min-width:1100px){
+  #menu-screen .menu-bottom{max-width:1280px;align-self:center}
+}
+@media (min-width:1501px){
+  #menu-screen .menu-bottom{max-width:1500px}
+}
+@media (max-width:900px){
+  #menu-screen .menu-telemetry{order:1}
+}
+@media (max-width:900px),(max-height:760px){
+  #menu-screen .menu-right .ms-feat{order:2;margin:6px 0 0}
+  #menu-screen .menu-right .play-panel>.mode-switch{order:-2}
+  #menu-screen .menu-right .play-panel>#btn-play-main{order:-1;margin-top:0}
+  #menu-screen .menu-right .play-panel>*{flex-shrink:0}
+}
+@media (max-height:520px){
+  #menu-screen .menu-right #btn-play-main{padding:7px 22px;min-height:0}
+  #menu-screen #btn-play-main .play-cta-main{font-size:22px}
+  #menu-screen .menu-right .play-panel{gap:6px;padding:8px}
+}
+
+/* Transient comic panels share the Gulag ink and offset plates. */
+:not(.comic-frame)>.cp{display:none}
+#enf-banner.comic-frame,#hr-banner.comic-frame,#fk-banner b.comic-frame{
+  background:none;border:0;box-shadow:none;padding:14px 30px;max-width:92vw;
+  white-space:normal;overflow-wrap:anywhere;text-shadow:2px 2px #000
+}
+#enf-banner.comic-frame,#hr-banner.comic-frame{width:max-content}
+#enf-banner.comic-frame small,#hr-banner.comic-frame small{color:var(--cyan)}
+#hr-banner.comic-frame.on{transition-timing-function:steps(4,end)}
+#enf-banner.comic-frame,#impact-frame.fk-beat #fk-banner,#impact-frame.fk-kc #kc-ui.comic-frame{animation-timing-function:steps(4,end)}
+#fk-banner b.comic-frame{position:relative}
+#impact-frame #kc-ui.comic-frame{padding:12px 24px}
+#kc-ui.comic-frame .kc-n{background:none;border:0;padding:5px 0}
+#kc-ui.comic-frame .kc-t{color:#090c12;background:var(--cyan)}
+#kc-ui.comic-frame #kc-tag{max-width:100%;overflow-wrap:anywhere}
+
+/* Recording guides stay inside the central 9:16 crop. */
+.capture-option{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800;cursor:pointer}
+.capture-option input{accent-color:#ff2424;width:17px;height:17px}
+#capture-frame,#capture-stamp{position:fixed;left:50%;pointer-events:none;transform:translateX(-50%)}
+#capture-frame{top:50%;transform:translate(-50%,-50%);width:min(100vw,56.25dvh);aspect-ratio:9/16;border:1px solid rgba(255,255,255,.52);box-shadow:0 0 0 1px #0004;z-index:90}
+#capture-stamp{
+  top:calc(50% + max(34px,6dvh));z-index:91;text-align:center;padding:.5em 1.35em;
+  max-width:min(90vw,51dvh);font:italic 950 clamp(11px,2.4dvh,26px)/1.05 system-ui,sans-serif;
+  color:#fff;text-shadow:2px 2px #000;letter-spacing:.04em;rotate:-2deg
+}
+#capture-stamp small{display:block;color:var(--cyan);font-size:.68em;margin-top:.25em}
+#capture-time{font:800 12px/1.5 monospace;color:#00f0ff;letter-spacing:.08em;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){
+  #fx-splash .sp-line i,#fx-splash .gl,#enf-banner.comic-frame,#impact-frame.fk-beat #fk-banner,
+  #impact-frame.fk-kc #kc-ui.comic-frame,#hr-banner.comic-frame,#impact-frame .fk-bar,
+  #impact-frame #fk-name,#impact-frame #fk-banner,#impact-frame .fk-vig,#impact-frame .fk-dim{animation:none!important;transition:none!important}
 }
