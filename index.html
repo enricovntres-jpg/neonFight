@@ -510,7 +510,7 @@ body.touch-active #hud #hr-pill{top:max(202px,calc(env(safe-area-inset-top) + 19
   #menu-screen .top-nav .nav-studio{padding-right:17px!important}
   #menu-screen .nav-ally .v9-ico{display:none}
 }
-@media (max-width:1210px) and (min-width:901px){.sp-dock{left:calc(100% - 482px);bottom:76px}#menu-screen .menu-left{max-width:min(430px,40vw)}#menu-screen .menu-bottom{flex-direction:row;align-items:flex-end}}
+@media (max-width:1210px) and (min-width:901px){#menu-screen .menu-left{max-width:min(430px,40vw)}#menu-screen .menu-bottom{flex-direction:row;align-items:flex-end}}
 @media (max-width:1150px) and (min-width:901px){#nav-discord-ico span,#nav-discord-pill{display:none}.ms-feat{grid-template-columns:50px minmax(0,1fr)}.ms-feat svg{width:50px;height:42px}.ms-feat-go{grid-column:1/3;max-width:none;padding:8px}}
 @media (max-width:900px){
   #menu-screen.menu-shell{justify-content:flex-start;pointer-events:auto;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
@@ -1276,6 +1276,14 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
   </svg>
   <div class="sp-copy"><h1>FLEXSTAX<i>//</i>07</h1><b>ELUSIVE. LETHAL. // LOADING ARENA…</b><span class="sp-line"><i></i></span></div>
 </div>
+<div id="lobby-lookbook" aria-hidden="true" hidden>
+  <div class="lb-ink"></div>
+  <div class="lb-print">
+    <div>FLEXSTAX // 07</div>
+    <div id="lb-arena"></div>
+  </div>
+  <div class="lb-flash"></div>
+</div>
 <canvas id="game-canvas"></canvas>
 <!-- PHASE 45: SVG-SYMBOLE FÜR DAS MENÜ-DESIGN -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1465,11 +1473,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 
 <!-- 2. HAUPTMENÜ (FREIE 3D-BÜHNE + CLEAN 5-TAB TOP-NAV) -->
 <div id="menu-screen" class="screen menu-shell hidden">
-  <!-- v0.10: STAX-PHONE // 07 Lobby-Dock (unten zwischen Dossier-Spalte und DEPLOY-Panel) -->
-  <button type="button" class="sp-dock" id="sp-dock" aria-label="Open STAX-PHONE">
-    <i class="sp-dock-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"><rect x="6.5" y="2.5" width="11" height="19" rx="1.5"/><path d="M10 5h4M11 18.5h2"/></svg><b class="sp-dot" id="sp-dock-dot"></b></i>
-    <span><b>STAX-PHONE</b><kbd>O</kbd></span>
-  </button>
+
   <!-- SCHLANKE, AUFGERÄUMTE 5-TAB TOP-NAVIGATIONSLEISTE -->
   <header class="top-nav">
     <div class="brand-wrap">
@@ -1517,16 +1521,8 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     </div>
   </header>
 
-  <!-- v0.34a: Währungs-Popover + 3-Schritte-Guide für neue Spieler -->
+  <!-- v0.34a: Währungs-Popover -->
   <div class="cur-tip hidden" id="cur-tip" role="tooltip"></div>
-  <div class="np-guide hidden" id="np-guide" role="note">
-    <button type="button" class="np-x" id="np-close" aria-label="Dismiss">✕</button>
-    <div class="np-step"><b>01</b><span><u>PLAY &amp; STYLE</u><small>Earn Cash + Fans</small></span></div>
-    <i class="np-arr">→</i>
-    <div class="np-step"><b>02</b><span><u>SHOP &amp; DRIP</u><small>Buy Gear, Watches, Sneakers &amp; Villa</small></span></div>
-    <i class="np-arr">→</i>
-    <div class="np-step"><b>03</b><span><u>SIGN SPONSORS</u><small>Boost Fans &amp; Flex on CH.07</small></span></div>
-  </div>
 
   <!-- LOADOUT-HUB: Waffen / 3D-Drucker / Outfits / Drops / Waehrungen -->
   <aside id="loadout-hub" class="profile-hub loadout-hub hidden" aria-label="Loadout">
@@ -1651,13 +1647,6 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     <button type="button" class="lux-pill" id="lux-pill"><i aria-hidden="true"></i><b>VISIT SHOWROOM</b><small id="lux-sub">ICEVAULT + SOLE LAB</small></button>
     <!-- v0.33a: VILLA // 07 -->
     <button type="button" class="lux-pill" id="villa-pill"><i aria-hidden="true"></i><b>MY VILLA</b><small id="villa-sub">HOLLYWOOD HILLS</small></button>
-  </div>
-
-  <!-- SCHNELLWAHL RUNNER-STIL (Bildschirmmitte unter dem 3D-Runner) -->
-  <div class="rs-lobby">
-    <button type="button" id="rs-prev" aria-label="Previous runner style">&#9664;</button>
-    <div><b id="rs-name">NYX // 07</b><small id="rs-tag">TACTICAL PHANTOM</small></div>
-    <button type="button" id="rs-next" aria-label="Next runner style">&#9654;</button>
   </div>
 
   <!-- UNTERER BEREICH: LINKS MAP-KARTEN & SKINS, RECHTS PLAY-DOCK (MITTE BLEIBT 100% FREI FÜR 3D!) -->
@@ -1871,6 +1860,28 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <button type="button" class="arena-close" id="btn-close-arena" data-i18n="ui.back">BACK</button>
       </div></div>
     </section>
+
+    <div class="menu-dock">
+      <div class="np-guide hidden" id="np-guide" role="note">
+        <button type="button" class="np-x" id="np-close" aria-label="Dismiss">✕</button>
+        <div class="np-step"><b>01</b><span><u>PLAY &amp; STYLE</u><small>Earn Cash + Fans</small></span></div>
+        <i class="np-arr">→</i>
+        <div class="np-step"><b>02</b><span><u>SHOP &amp; DRIP</u><small>Buy Gear, Watches, Sneakers &amp; Villa</small></span></div>
+        <i class="np-arr">→</i>
+        <div class="np-step"><b>03</b><span><u>SIGN SPONSORS</u><small>Boost Fans &amp; Flex on CH.07</small></span></div>
+      </div>
+      <!-- SCHNELLWAHL RUNNER-STIL (Bildschirmmitte unter dem 3D-Runner) -->
+      <div class="rs-lobby">
+        <button type="button" id="rs-prev" aria-label="Previous runner style">&#9664;</button>
+        <div><b id="rs-name">NYX // 07</b><small id="rs-tag">TACTICAL PHANTOM</small></div>
+        <button type="button" id="rs-next" aria-label="Next runner style">&#9654;</button>
+      </div>
+      <!-- v0.10: STAX-PHONE // 07 Lobby-Dock (unten zwischen Dossier-Spalte und DEPLOY-Panel) -->
+      <button type="button" class="sp-dock" id="sp-dock" aria-label="Open STAX-PHONE">
+        <i class="sp-dock-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"><rect x="6.5" y="2.5" width="11" height="19" rx="1.5"/><path d="M10 5h4M11 18.5h2"/></svg><b class="sp-dot" id="sp-dock-dot"></b></i>
+        <span><b>STAX-PHONE</b><kbd>O</kbd></span>
+      </button>
+    </div>
 
     <!-- UNTEN RECHTS: MODUS-UMSCHALTER + AUFFÄLLIGER PLAY-BUTTON -->
     <section class="menu-right">

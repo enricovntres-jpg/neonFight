@@ -1,6 +1,58 @@
 :root{--y:#fcee09;--c:#00f0ff;--m:#ff0055;--g:#00ff88;--d:#06080e;--p:rgba(9,13,25,.93);--ink:#000;--halftone:repeating-linear-gradient(180deg,rgba(255,255,255,.028) 0 1px,transparent 1px 4px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--d);color:#fff;font-family:"Segoe UI",Roboto,-apple-system,BlinkMacSystemFont,sans-serif;user-select:none;-webkit-user-select:none}
+/* Lobby only: the transparent hero pass sits above this print. */
+@property --lobby-accent-a{syntax:"<color>";inherits:true;initial-value:#ff2424}
+@property --lobby-accent-b{syntax:"<color>";inherits:true;initial-value:#00edff}
+@property --lobby-glow{syntax:"<color>";inherits:true;initial-value:#ff242442}
+#lobby-lookbook{
+  position:fixed;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;
+  transition:--lobby-accent-a 350ms ease,--lobby-accent-b 350ms ease,--lobby-glow 350ms ease;
+  background:
+    radial-gradient(ellipse 42% 8% at 50% 80%,var(--lobby-glow),transparent),
+    linear-gradient(transparent 57%,#0d1017 79%,#040508),
+    radial-gradient(ellipse 43% 54% at 39% 48%,var(--lobby-glow),transparent),
+    radial-gradient(ellipse at 50% 45%,#353b47,#151820 54%,#050609 88%);
+}
+#lobby-lookbook:not([hidden]) ~ #menu-screen.menu-shell::before,
+#lobby-lookbook:not([hidden]) ~ #menu-screen.menu-shell::after{background:none}
+#lobby-lookbook::before,#lobby-lookbook::after{
+  content:"";position:absolute;inset:0;
+}
+#lobby-lookbook::before{
+  background:radial-gradient(circle,#08091099 1.15px,transparent 1.45px) 0 0/9px 9px,
+             radial-gradient(circle,#08091099 1.15px,transparent 1.45px) 4.5px 4.5px/9px 9px;
+  mask-image:linear-gradient(155deg,transparent 10%,black 42%,transparent 73%);
+}
+#lobby-lookbook::after{
+  background:radial-gradient(ellipse 63% 62% at 50% 47%,transparent 37%,#03040766 72%,#020306ed);
+}
+.lb-ink,.lb-flash{
+  position:absolute;inset:-4%;mask-image:linear-gradient(transparent 6%,black 31% 57%,transparent 76%);
+}
+.lb-ink{
+  opacity:.72;
+  background:linear-gradient(123deg,transparent 37%,#08090d 37% 39%,var(--lobby-accent-a) 39% 39.55%,
+    transparent 39.55% 40%,var(--lobby-accent-a) 40% 40.12%,transparent 40.12% 59%,
+    #07090d 59% 59.8%,var(--lobby-accent-b) 59.8% 60.15%,transparent 60.15%);
+}
+.lb-print{
+  position:absolute;inset:26% 0 auto;text-align:center;white-space:nowrap;opacity:.29;
+  font:italic 1000 min(11vw,19vh)/.94 Impact,"Arial Black",sans-serif;
+  letter-spacing:-.065em;color:#e3e7ed;
+  text-shadow:-.018em 0 var(--lobby-accent-a),.018em .006em var(--lobby-accent-b);
+}
+.lb-print>div{transform:rotate(-5deg) scaleX(.9)}
+#lb-arena{
+  font-size:.51em;letter-spacing:-.035em;text-transform:uppercase;
+  color:#14171e;-webkit-text-stroke:1px #fff;
+}
+.lb-flash{
+  opacity:0;
+  background:linear-gradient(123deg,transparent 31%,var(--lobby-accent-a) 31% 34%,transparent 34% 41%,
+    white 41% 41.5%,transparent 41.5% 57%,var(--lobby-accent-b) 57% 63%,transparent 63%),
+    radial-gradient(ellipse at center,#fff9,transparent 54%);
+}
 #game-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:filter .32s ease-out}
 #game-canvas.ko-cam{filter:grayscale(.84) contrast(1.42) brightness(.78);animation:koCamGlitch .45s steps(3,end) 2}
 @keyframes koCamGlitch{
@@ -4088,7 +4140,6 @@ body.p49-clean #p61-tut{display:none}
 .rs-lobby div{width:172px;text-align:center;padding:5px 0;border-left:1px solid #2a2f3a;border-right:1px solid #2a2f3a}
 .rs-lobby b{display:block;font-size:12px;letter-spacing:1.2px;line-height:1.3;white-space:nowrap}
 .rs-lobby small{display:block;font-size:8.5px;letter-spacing:1.8px;color:#9aa3b2;line-height:1.4}
-@media (max-width:1080px){.rs-lobby{display:none}}
 
 /* ===== v0.2: Runner Dossier – ruhige Hierarchie, 1280×720 ohne Gedränge ===== */
 .dossier{width:min(284px,44vw);padding:11px 13px}
@@ -4710,17 +4761,59 @@ body.touch-active #pp-badge{display:none}
   #sponsor-screen .cr-col-left .sp-arch{padding:10px;gap:6px}
 }
 
-/* Anchor the match controls to the stage even on ultrawide screens. */
-@media (min-width:1100px){
-  #menu-screen .menu-bottom{max-width:1280px;align-self:center}
+/* Lobby: equal side columns leave the remaining space to the runner. */
+#menu-screen .menu-dock{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;
+  gap:10px;min-width:0;pointer-events:none;container-type:inline-size
 }
-@media (min-width:1501px){
-  #menu-screen .menu-bottom{max-width:1500px}
+#menu-screen .menu-dock>*{position:relative;inset:auto;transform:none;margin:0;pointer-events:auto}
+#menu-screen .menu-dock .sp-dock{background:#0e1014;color:#f5f7fa;padding:5px 10px}
+#menu-screen .menu-dock .sp-dock:hover{transform:translateY(-2px)}
+#menu-screen .menu-dock .np-guide{
+  flex:0 1 660px;max-width:100%;justify-content:space-between;gap:8px;
+  margin-inline:max(0px,calc(50% - 330px));
+  padding:9px 30px 9px 12px;flex-wrap:nowrap
+}
+#menu-screen .menu-dock .np-step{gap:6px;min-width:0}
+@container (max-width:640px){
+  #menu-screen .menu-dock .np-arr{display:none}
+  #menu-screen .menu-dock .np-step u{font-size:10px;letter-spacing:.5px}
+  #menu-screen .menu-dock .np-step b{font-size:15px}
+}
+@container (max-width:510px){
+  #menu-screen .menu-dock .np-step small{display:none}
+}
+@container (max-width:370px){
+  #menu-screen .menu-dock .rs-lobby div{width:128px}
+  #menu-screen .menu-dock .rs-lobby button{padding-inline:7px}
+  #menu-screen .menu-dock .np-step{flex-direction:column;text-align:center;gap:2px}
+  #menu-screen .menu-dock .np-step u{letter-spacing:0;overflow-wrap:anywhere}
+}
+@media (min-width:901px){
+  #menu-screen .menu-bottom{
+    --inset:max(0px,calc(10vw - 180px));
+    padding-left:calc(max(22px,env(safe-area-inset-left)) + var(--inset));
+    padding-right:calc(max(18px,env(safe-area-inset-right)) + var(--inset));
+    padding-bottom:max(24px,env(safe-area-inset-bottom));gap:clamp(14px,1.5vw,32px)
+  }
+  #menu-screen .menu-bottom :is(.menu-left,.menu-right){flex:0 0 min(31vw,400px);width:auto}
+  #menu-screen .menu-dock{flex:1 1 0}
+  #menu-screen .menu-left .dossier{max-width:100%}
+}
+@media (min-width:901px) and (max-width:1250px){
+  #menu-screen #btn-play-main .play-cta-main{font-size:clamp(20px,2.1vw,26px);letter-spacing:2px}
+  #menu-screen #btn-play-main .play-cta-sub{white-space:normal;letter-spacing:.6px;text-align:left}
 }
 @media (max-width:900px){
   #menu-screen .menu-telemetry{order:1}
+  #menu-screen .menu-dock{order:3;grid-column:1/-1;width:100%}
+}
+@media (min-width:701px) and (max-width:900px){
+  #menu-screen .menu-bottom{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
 }
 @media (max-width:900px),(max-height:760px){
+  #menu-screen .menu-right .play-panel{gap:6px;padding:8px}
+  #menu-screen .menu-right .mode-switch{margin-bottom:0}
   #menu-screen .menu-right .ms-feat{order:2;margin:6px 0 0}
   #menu-screen .menu-right .play-panel>.mode-switch{order:-2}
   #menu-screen .menu-right .play-panel>#btn-play-main{order:-1;margin-top:0}
@@ -4729,7 +4822,9 @@ body.touch-active #pp-badge{display:none}
 @media (max-height:520px){
   #menu-screen .menu-right #btn-play-main{padding:7px 22px;min-height:0}
   #menu-screen #btn-play-main .play-cta-main{font-size:22px}
-  #menu-screen .menu-right .play-panel{gap:6px;padding:8px}
+  #menu-screen .menu-right .ms-feat{padding:5px 8px;grid-template-columns:36px minmax(0,1fr) auto;gap:6px}
+  #menu-screen .menu-right .ms-feat svg{width:36px;height:32px}
+  #menu-screen .menu-right .ms-feat-go{grid-column:auto;font-size:9px;padding:6px;max-width:76px}
 }
 
 /* Transient comic panels share the Gulag ink and offset plates. */

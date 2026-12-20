@@ -1384,6 +1384,7 @@
   let threeReady = false, running = false, firebaseReady = false;
   let shopTab='outfits', shopOpen=false, lobbyOpen=false, victoryOpen=false, victoryWon=false, victoryT=0, victoryGriddy=false;
   let previewOutfitId=save.outfit, previewPrestigeId=save.prestige, previewYaw=0.42, previewIdleT=0;
+  let lookbook = null;
   let menuHeroProps=null, menuHeroSig=''; // Phase 51: Lobby-Hero (Plattform + 07-Wasserzeichen im Preview-Raum)
 
   const me = {
@@ -11599,6 +11600,7 @@
     const id = shownArenaId();
     paintArenaArt($('arena-card-art'), id, id === 'custom' ? getCustomMapData() : null);
     if (menuHeroProps) syncHeroArena(menuHeroProps);
+    if (lookbook) lookbook.refresh = true;
     const nm = $('arena-card-name'), sb = $('arena-card-sub'), art = $('arena-card-art');
     if (id === 'custom') { // v0.7: MAP STUDIO-Karte
       const d = getCustomMapData();
@@ -16941,7 +16943,9 @@
     const pFill = new THREE.PointLight(0x9aa3b2, 0.7, 18); pFill.position.set(-2.4, 2.1, 3.0); previewGroup.add(pFill);
     const pTop = new THREE.PointLight(0xffffff, 1.2, 16); pTop.position.set(0, 4.2, -0.6); previewGroup.add(pTop);
     previewGroup.userData.ped = ped; previewGroup.userData.ring = previewRing; previewGroup.userData.outer = outerPedRing;
-    previewGroup.add(makeGraphiteRoom(0));
+    const room = makeGraphiteRoom(0);
+    previewGroup.add(room);
+    lookbook = createLookbook(room, pRim, pRim2);
     const f5Aura = f5MakeAura(); f5Aura.visible = f5Tier() >= 4; previewGroup.add(f5Aura); previewGroup.userData.aura = f5Aura;
     scene.add(previewGroup); setPreviewModel(save.outfit, save.prestige);
 
@@ -17010,16 +17014,121 @@
     const ctx = bg.texture.image.getContext('2d');
     ctx.drawImage(bg.skyline, 0, 0);
     ctx.save();
-    ctx.globalAlpha = .68;
-    ctx.globalCompositeOperation = 'screen';
-    ctx.drawImage(art._apCv, 0, 0, 480, 300, 204, 100, 616, 440);
+    // Cover the physical plane, whose aspect ratio differs from the texture.
+    const src = art._apCv, { width: w, height: h } = ctx.canvas;
+    const aspect = bg.plane.width / bg.plane.height;
+    const sw = Math.min(src.width, src.height * aspect), sh = sw / aspect;
+    ctx.globalAlpha = .38;
+    ctx.filter = 'saturate(60%) brightness(82%)';
+    ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
+    ctx.restore();
+
+    ctx.save();
+    ctx.scale(w, h);
+    const vignette = ctx.createRadialGradient(.5, .48, .06, .5, .48, .51);
+    vignette.addColorStop(0, 'rgba(7,8,11,0)');
+    vignette.addColorStop(.65, 'rgba(7,8,11,.58)');
+    vignette.addColorStop(1, '#07080b');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, 1, 1);
+    const floor = ctx.createLinearGradient(0, .54, 0, .83);
+    floor.addColorStop(0, 'rgba(7,8,11,0)');
+    floor.addColorStop(1, '#07080b');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 0, 1, 1);
     ctx.restore();
     bg.key = art._apKey;
     bg.texture.needsUpdate = true;
   }
+  const lobbyPalettes = {
+    random: ['#ff2424', '#00edff'], cyber: ['#00edff', '#ff21ae'],
+    solar: ['#ff6026', '#ffd459'], retro: ['#ff279f', '#9955ff'],
+    shenzhen: ['#ed123f', '#00ecff'], backrooms_complex: ['#ead456', '#fff4d8'],
+    wild: ['#44ef96', '#c4ff55'], metro: ['#ffac34', '#68adff'],
+    macau_vegas: ['#ff427f', '#ffc569'], gulag: ['#ff3725', '#ffad48']
+  };
+  function createLookbook(room, left, right) {
+    const root = $('lobby-lookbook');
+    const s = {
+      root, room, left, right, ink: root.querySelector('.lb-ink'), print: root.querySelector('.lb-print'),
+      flash: root.querySelector('.lb-flash'), reduced: matchMedia('(prefers-reduced-motion: reduce)'),
+      x: 0, y: 0, tx: 0, ty: 0, fog: new THREE.Color(),
+      a: new THREE.Color(), b: new THREE.Color(), fromA: new THREE.Color(), fromB: new THREE.Color(),
+      toA: new THREE.Color(), toB: new THREE.Color()
+    };
+    window.addEventListener('pointermove', e => {
+      if (root.hidden || s.reduced.matches || e.pointerType !== 'mouse') return;
+      s.tx = e.clientX / innerWidth * 2 - 1;
+      s.ty = e.clientY / innerHeight * 2 - 1;
+    }, { passive: true });
+    window.addEventListener('blur', () => { s.tx = s.ty = 0; });
+    return s;
+  }
+
+  function tickLookbook(s, now, dt, signature) {
+    const id = shownArenaId(), slots = save.weapSlots || [];
+    const key = id === 'custom' ? ($('arena-card-art')._apKey || id) : id;
+    const changed = key !== s.key || signature !== s.signature || slots[0] !== s.primary || slots[1] !== s.secondary;
+    if (changed && s.signature && !s.reduced.matches) {
+      if (s.pulse) s.pulse.cancel();
+      s.pulse = s.flash.animate([{ opacity: .68 }, { opacity: 0 }], { duration: 180, easing: 'ease-out' });
+    }
+    s.signature = signature; s.primary = slots[0]; s.secondary = slots[1];
+    if (key !== s.key || s.refresh) {
+      const [a, b] = lobbyPalettes[id] || lobbyPalettes.random;
+      $('lb-arena').textContent = (ARENA_TAG[id] || ARENA_TAG.random)[0] + ' // ' + arenaName(id);
+      if (s.id !== id) {
+        s.root.style.setProperty('--lobby-accent-a', a);
+        s.root.style.setProperty('--lobby-accent-b', b);
+        s.root.style.setProperty('--lobby-glow', a + '48');
+        s.fromA.copy(s.a); s.fromB.copy(s.b);
+        s.toA.set(a).convertSRGBToLinear(); s.toB.set(b).convertSRGBToLinear();
+        s.start = s.id ? now : now - 350;
+      }
+      s.id = id; s.key = key; s.refresh = false;
+    }
+    const t = Math.min(1, (now - s.start) / 350), k = t * t * (3 - 2 * t);
+    s.a.copy(s.fromA).lerp(s.toA, k);
+    s.b.copy(s.fromB).lerp(s.toB, k);
+
+    if (s.reduced.matches || SP.mode === 'lobby') s.tx = s.ty = 0;
+    if (s.x === s.tx && s.y === s.ty) return;
+    const f = s.reduced.matches ? 1 : 1 - Math.exp(-7 * dt);
+    s.x += (s.tx - s.x) * f; s.y += (s.ty - s.y) * f;
+    if (Math.abs(s.tx - s.x) < .001) s.x = s.tx;
+    if (Math.abs(s.ty - s.y) < .001) s.y = s.ty;
+    s.print.style.transform = 'translate3d(' + (-10*s.x) + 'px,' + (-6*s.y) + 'px,0)';
+    s.ink.style.transform = 'translate3d(' + (16*s.x) + 'px,' + (9*s.y) + 'px,0)';
+  }
+
+  // The career and weapon previews share this rig. Scope all overrides to one draw.
+  function renderLookbook(s) {
+    const { room, wall, left, right, ring, outer, glow, base } = s;
+    const alpha = renderer.getClearAlpha(), fog = scene.fog;
+    const l = left.intensity, r = right.intensity;
+    try {
+      renderer.setClearAlpha(0);
+      room.visible = wall.visible = false;
+      left.color.copy(s.a); left.intensity = 5.8;
+      right.color.copy(s.b); right.intensity = 3.6;
+      ring.color.copy(s.a); outer.color.copy(s.b);
+      glow.color.copy(s.a); base.emissive.copy(s.b).multiplyScalar(.035);
+      if (fog) { s.fog.copy(fog.color); fog.color.setHex(0x12141a).lerp(s.a, .16); }
+      voxRender();
+    } finally {
+      renderer.setClearAlpha(alpha);
+      room.visible = wall.visible = true;
+      left.intensity = l; right.intensity = r;
+      for (const [obj, color] of s.originals) obj.color.copy(color);
+      base.emissive.setHex(0);
+      if (fog) fog.color.copy(s.fog);
+    }
+  }
+
   function ensureMenuHeroProps() {
     if (menuHeroProps || !previewGroup) return menuHeroProps;
     const g = new THREE.Group();
+    const wall = new THREE.Group(); g.add(wall);
     // Dunkle F07-Penthouse-Skyline (unbeleuchtet -> bleibt kontraststark): Graphit, Crimson-Sunset-Horizont, dunkle Glas-Skyline
     const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 512;
     const sx = sc.getContext('2d');
@@ -17038,17 +17147,17 @@
       x += w + 3 + rnd() * 6;
     }
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(26, 9.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), fog: false }));
-    sky.position.set(0, 3.3, -4.72); g.add(sky);
+    sky.position.set(0, 3.3, -4.72); wall.add(sky);
     const skyline = sc.cloneNode();
     skyline.getContext('2d').drawImage(sc, 0, 0);
-    g.userData.arena = { skyline, texture: sky.material.map };
+    g.userData.arena = { skyline, texture: sky.material.map, plane: sky.geometry.parameters };
     syncHeroArena(g);
     // Architektur-Säulen (dunkles Graphit) mit Signalrot-/Weiß-Kantenlicht
     const colM = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: .62, metalness: .45 });
     [-9, -6.4, -3.9, 3.9, 6.4, 9].forEach((x, i) => {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(.7, 9.5, .7), colM); col.position.set(x, 3.4, -4.35); g.add(col);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(.7, 9.5, .7), colM); col.position.set(x, 3.4, -4.35); wall.add(col);
       const edge = new THREE.Mesh(new THREE.BoxGeometry(.035, 9.5, .035), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xECEFF4 : 0xff2424 }));
-      edge.position.set(x + (x > 0 ? -.36 : .36), 3.4, -3.99); g.add(edge);
+      edge.position.set(x + (x > 0 ? -.36 : .36), 3.4, -3.99); wall.add(edge);
     });
     // Editorial-Typografie "07 // FLEXSTAX" (hinter dem Runner, klar lesbar)
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 576;
@@ -17063,7 +17172,7 @@
     cx.fillText('07  //  F L E X S T A X', 512, 150);
     cx.fillStyle = 'rgba(255,36,36,0.9)'; cx.fillRect(312, 182, 400, 4);
     const wm = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 5.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false }));
-    wm.position.set(0, 2.1, -4.5); g.add(wm);
+    wm.position.set(0, 2.1, -4.5); wall.add(wm);
     // Podium: dunkler Graphit-Zylinder mit dünnem Signalrot-Ring
     const plat = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.62, .3, 64), new THREE.MeshStandardMaterial({ color: 0x171A21, roughness: .36, metalness: .6 }));
     plat.position.y = -.15; g.add(plat);
@@ -17074,11 +17183,16 @@
     // Dezenter Signalrot-Ringschein unter dem Turntable (Textur statt Zusatzlicht -> kein FPS-Verlust)
     const gc = document.createElement('canvas'); gc.width = gc.height = 256;
     const gx = gc.getContext('2d'), rg = gx.createRadialGradient(128, 128, 40, 128, 128, 128);
-    rg.addColorStop(0, 'rgba(255,36,36,0)'); rg.addColorStop(.5, 'rgba(255,36,36,.15)'); rg.addColorStop(.64, 'rgba(255,36,36,.85)'); rg.addColorStop(.76, 'rgba(255,36,36,.25)'); rg.addColorStop(1, 'rgba(255,36,36,0)');
+    rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(.5, 'rgba(255,255,255,.15)'); rg.addColorStop(.64, 'rgba(255,255,255,.85)'); rg.addColorStop(.76, 'rgba(255,255,255,.25)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     gx.fillStyle = rg; gx.fillRect(0, 0, 256, 256);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 5.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 5.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), color: 0xff2424, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = -.27; g.add(glow);
     rnLinearizeTree(g);
+    Object.assign(lookbook, {
+      wall, ring: ringR.material, outer: ringW.material, glow: glow.material, base: plat.material,
+      originals: [lookbook.left, lookbook.right, ringR.material, ringW.material, glow.material]
+        .map(obj => [obj, obj.color.clone()])
+    });
     g.visible = false; previewGroup.add(g);
     menuHeroProps = g;
     return g;
@@ -22265,7 +22379,8 @@
   function initScene() {
     createTextures(); scene=new THREE.Scene();
     camera=new THREE.PerspectiveCamera(settings.fov, innerWidth/innerHeight, 0.05, 360); camera.rotation.order='YXZ';
-    renderer=new THREE.WebGLRenderer({canvas:$('game-canvas'), antialias:true, powerPreference:'high-performance'});
+    renderer=new THREE.WebGLRenderer({canvas:$('game-canvas'), alpha:true, antialias:true, powerPreference:'high-performance'});
+    renderer.setClearAlpha(1); // Transparent only for the lobby hero pass
     renderer.setSize(innerWidth, innerHeight); glGuard();
     if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.24; }
     if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
@@ -42267,6 +42382,7 @@
     }
     if (p61Frozen()) { voxRender(); return; } // Phase 61: Pause (Solo) friert die Simulation ein, Bild bleibt stehen
 
+    let showLookbook = false;
     const inDeathSlow = running && me.deadT > 0 && !spec.on;
     let slowScale = inDeathSlow ? 0.28 : (slowMoTimer > 0 ? 0.45 : 1.0);
     if (finalSlow.active) {
@@ -43778,8 +43894,10 @@
         if (mapGroup) mapGroup.visible = false;
         previewGroup.visible = true; if(lobbyStage) lobbyStage.visible=false; if(victoryStage) victoryStage.visible=false;
         const props = ensureMenuHeroProps(); if (props) props.visible = true; previewPedVis(false);
-        wnSnowTick(props, rawDt, tSec); // v0.21: nur im Lobby-Hero
+        showLookbook = true;
         const sig = menuRunnerSignature();
+        tickLookbook(lookbook, now, rawDt, sig);
+        wnSnowTick(props, rawDt, tSec); // v0.21: nur im Lobby-Hero
         if (sig !== menuHeroSig || !previewRig) { menuHeroSig = sig; setPreviewModel(save.outfit, save.prestige); }
         if (previewRig && !deliverySeq.active) previewRig.visible = true; // Runner darf nie unsichtbar im Lobby-Hero hängen bleiben
         if (previewRig) {
@@ -43803,8 +43921,8 @@
         }
         const hs = Math.min(1, rawDt * 6);
         camera.fov += (38 - camera.fov) * hs; camera.updateProjectionMatrix();
-        camera.position.x += (Math.sin(tSec * 0.3) * 0.18 - camera.position.x) * hs;
-        camera.position.y += (23.05 - camera.position.y) * hs; // Hero-Framing: weiter zurück, Ziel leicht tiefer -> Kopf-Luft + volles Podium
+        camera.position.x += (Math.sin(tSec * 0.3) * 0.18 + lookbook.x * .075 - camera.position.x) * hs;
+        camera.position.y += (23.05 - lookbook.y * .04 - camera.position.y) * hs; // Hero-Framing: weiter zurück, Ziel leicht tiefer -> Kopf-Luft + volles Podium
         camera.position.z += (5.6 - camera.position.z) * hs;
         camera.lookAt(0, 22.88, 0);
         if (SP.mode === 'lobby') spLobbyTick(rawDt, tSec); // v0.27: STAX-PHONE Handheld-Kamera
@@ -44136,7 +44254,9 @@
     if (diveLegs && (!running || highlight.active || me.deadT > 0)) diveLegs.visible = false;
     v17Tick(rawDt); // v0.17: Hitmarker & Schadensrichtung
     dnumTick(rawDt); // v0.3: Schadenszahlen auf die aktuelle Kamera projizieren
-    voxRender();
+    if (lookbook && lookbook.root.hidden === showLookbook) lookbook.root.hidden = !showLookbook;
+    if (showLookbook) renderLookbook(lookbook);
+    else voxRender();
     if (nextWeaponWarmup < weaponWarmups.length) scheduleWeaponWarmup();
     if (wm.stage) { if (wmStageOn()) wmStageCopy(); else wm.stage = false; } // v0.23: Live-Bild ins Loadout-Panel
     if (crStage.on) {
