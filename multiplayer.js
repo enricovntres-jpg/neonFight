@@ -154,6 +154,262 @@
     });
   }
 
+  // Private squads. Control is small (at most three seats) and independent of the
+  // high-frequency live streams. Each seat owns a copy of the same meta snapshot.
+  // This lets onDisconnect remove just its two branches, including the last copy
+  // of the room, without a stale host ever scheduling deletion of another seat.
+  const SQUAD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const squadCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => SQUAD_CHARS[b % 32]).join('');
+  const squadMaps = new Set(PERMANENT_LOBBIES.map(l => l.map).filter(map => !['gulag','backrooms_complex'].includes(map)));
+  const squadOrder = seats => Object.keys(seats).sort((a, b) =>
+    seats[a].player.joinedAt - seats[b].player.joinedAt || (a < b ? -1 : a > b ? 1 : 0));
+  let squad = null;
+  function stampSquad(seats, meta) {
+    const next = { ...meta, hostId: squadOrder(seats)[0], updatedAt: serverNow() };
+    for (const seat of Object.values(seats)) seat.meta = next;
+    return seats;
+  }
+
+  function editSquad(change) {
+    const s = squad;
+    if (!s || !s.connected) return Promise.resolve(false);
+    return s.control.transaction(seats => {
+      if (s !== squad || !s.connected || !seats?.[s.id]) return;
+      const meta = seats[s.id].meta;
+      const next = change(meta, seats, s.id);
+      if (next) return stampSquad(seats, next);
+    }, undefined, false).then(r => r.committed);
+  }
+
+  function configureSquad({ mode, teamSize, mapId }) {
+    return editSquad((m, seats, id) => {
+      if (m.hostId !== id || m.status !== 'lobby' || ![1,2,3].includes(teamSize) || teamSize < Object.keys(seats).length) return;
+      if (mode === 'br') mapId = 'backrooms_complex';
+      else if (mode !== 'arena' || !squadMaps.has(mapId)) return;
+      for (const seat of Object.values(seats)) seat.player.ready = false;
+      return { ...m, mode, mapId, teamSize, revision: m.revision + 1 };
+    });
+  }
+
+  function readySquad(ready, revision) {
+    return editSquad((m, seats, id) => {
+      if (m.status !== 'lobby' || m.revision !== revision) return;
+      seats[id].player.ready = !!ready;
+      return m;
+    });
+  }
+
+  function startSquad(revision) {
+    const matchId = roomRef.push().key;
+    const matchSeed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+    return editSquad((m, seats, id) => {
+      if (m.hostId !== id || m.status !== 'lobby' || m.revision !== revision) return;
+      const roster = squadOrder(seats);
+      if (roster.length > m.teamSize || roster.some(pid => !seats[pid].player.ready)) return;
+      for (const { player } of Object.values(seats)) {
+        Object.assign(player, { ready: false, emote: '', emoteTs: 0, griddy: false, iceFlex: false });
+      }
+      return { ...m, status: 'starting', matchId, roster, matchSeed, loadBy: serverNow() + 45000, deployAt: 0,
+        onlineBots: m.mode === 'br' ? 0 : m.teamSize * 2 - roster.length, score: { blue: 0, red: 0 },
+        winScore: m.mode === 'br' ? 99 : 15, result: null, cubes: null };
+    });
+  }
+
+  function abortStart(m) {
+    return { ...m, status:'lobby', revision:m.revision + 1, matchId:null, roster:null, loaded:null, onlineBots:0 };
+  }
+
+  function squadLoaded(matchId, success) {
+    return editSquad((m, seats, id) => {
+      if (m.status !== 'starting' || m.matchId !== matchId) return;
+      if (!success || m.roster.some(pid => !seats[pid])) return abortStart(m);
+      const loaded = { ...m.loaded, [id]:true };
+      if (m.roster.some(pid => !loaded[pid])) return { ...m, loaded };
+      // The countdown starts after the slowest client has actually built the map.
+      return { ...m, status:'playing', deployAt:serverNow() + 3000, loaded:null };
+    });
+  }
+
+  function squadResult(matchId, winner) {
+    return editSquad((m, seats, id) => {
+      if (m.hostId !== id || m.mode !== 'br' || m.status !== 'playing' || m.matchId !== matchId || m.result) return;
+      return { ...m, result: { matchId, winner } };
+    });
+  }
+
+  function resetSquad(matchId) {
+    return editSquad(m => {
+      if (m.matchId !== matchId || m.status !== 'playing') return;
+      const arenaOver = m.mode === 'arena' && Math.max(m.score.blue, m.score.red) >= m.winScore;
+      if (!arenaOver && !m.result) return;
+      // Preserve the result for a slower client still processing the final frames.
+      return { ...m, status: 'lobby', revision: m.revision + 1, deployAt: 0, onlineBots: 0 };
+    });
+  }
+
+  function emitSquadPlayers(s) {
+    const all = {};
+    for (const [id, seat] of Object.entries(s.seats)) {
+      const pos = s.positions[id];
+      all[id] = s.meta.status === 'playing' && pos?.matchId === s.meta.matchId
+        ? { ...seat.player, ...pos, team: 'blue', squadId: 'sq_party' } : seat.player;
+    }
+    s.cbs.onPlayers(all);
+  }
+
+  function followSquadMatch(s) {
+    const m = s.meta;
+    const key = m.status === 'playing' ? m.matchId + '/' + m.hostId : '';
+    if (key === s.watchKey) return;
+    s.detach.forEach(fn => fn());
+    s.detach = [];
+    s.watchKey = key;
+    if (!key) {
+      if (s.played) s.live.child(s.id).remove().catch(s.cbs.onError);
+      s.played = false;
+      return;
+    }
+    s.played = true;
+    const listen = (ref, type, cb) => {
+      const fn = ref.on(type, snap => {
+        if (s === squad && s.watchKey === key) cb(snap.val(), snap.key);
+      });
+      s.detach.push(() => ref.off(type, fn));
+    };
+    for (const id of m.roster) {
+      if (id === s.id) continue;
+      const peer = s.live.child(id + '/' + m.matchId);
+      listen(peer.child('pos'), 'value', pos => {
+        if (!pos || !s.seats[id]) return;
+        s.positions[id] = pos;
+        emitSquadPlayers(s);
+      });
+      listen(peer.child('events').limitToLast(32), 'child_added', (ev, eventId) => {
+        if (!ev || ev.from !== id || !s.seats[id] || ev.matchId !== m.matchId || serverNow() - ev.ts > 3500 || s.seen.has(eventId)) return;
+        s.seen.add(eventId);
+        if (s.seen.size > 256) s.seen.delete(s.seen.values().next().value);
+        s.cbs.onEvent(ev);
+      });
+    }
+    if (m.hostId === s.id) return;
+    const host = s.live.child(m.hostId + '/' + m.matchId);
+    for (const [path, cb] of [['bots',s.cbs.onBots], ['metro',s.cbs.onMetro], ['vegas',s.cbs.onVegas], ['br',s.cbs.onBr]]) {
+      listen(host.child(path), 'value', data => { if (data) cb(data); });
+    }
+  }
+
+  function readSquad(s, seats) {
+    if (s !== squad || !seats?.[s.id]) return;
+    const prev = s.meta;
+    const m = seats[s.id].meta;
+    s.seats = seats;
+    s.meta = m;
+    const aborted = m.status === 'starting' && m.roster.some(pid => !seats[pid]);
+    if (m.hostId !== squadOrder(seats)[0] || aborted) {
+      editSquad((meta, roster) => {
+        if (meta.status === 'starting' && meta.roster.some(pid => !roster[pid])) return abortStart(meta);
+        if (meta.hostId !== squadOrder(roster)[0]) return meta;
+      }).catch(s.cbs.onError);
+      return;
+    }
+    clearTimeout(s.loadTimer);
+    if (m.status === 'starting') {
+      s.loadTimer = setTimeout(() => {
+        if (s === squad) squadLoaded(m.matchId, false).catch(s.cbs.onError);
+      }, Math.max(0, m.loadBy - serverNow()));
+    }
+    if (prev?.matchId !== m.matchId) { s.positions = {}; s.seen.clear(); }
+    roomRef = s.live.child(s.id + '/' + (m.matchId || 'waiting'));
+    myPlayerRef = roomRef.child('pos');
+    emitSquadPlayers(s);
+    s.cbs.onMeta(m);
+    followSquadMatch(s);
+    if (m.cubes && m.status === 'playing') s.cbs.onBrCubes(m.cubes);
+  }
+
+  async function joinSquad(code, create, config, profile, cbs) {
+    if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) throw Error('code');
+    await init();
+    if (!cbs.current()) throw Error('cancelled');
+    await leaveRoom(false);
+    if (!cbs.current()) throw Error('cancelled');
+    stopWatchingLobbies();
+    const id = profile.id;
+    const root = db.ref('lobbies/sq-' + code.toLowerCase());
+    const control = root.child('party'), live = root.child('live');
+    const remove = { ['party/' + id]: null, ['live/' + id]: null };
+    const s = squad = { control, live, id, cbs, detach: [], positions: {}, seen:new Set(), connected: true, root, remove };
+    roomId = root.key; myId = id;
+    const connected = db.ref('.info/connected');
+    const fn = snap => {
+      if (s !== squad || !s.armed || snap.val()) return;
+      s.connected = false;
+      cbs.onLost();
+    };
+    s.disconnect = () => connected.off('value', fn);
+    connected.on('value', fn);
+    await root.onDisconnect().update(remove);
+    if (squad !== s) throw Error('cancelled');
+    s.armed = true;
+    // Keep the first snapshot cached so the initial transaction sees existing seats.
+    const warm = control.on('value', () => {});
+    let rejection = 'missing', result;
+    try {
+      await control.once('value');
+      result = await control.transaction(seats => {
+        if (s !== squad || !s.connected || !cbs.current()) return;
+        const now = serverNow();
+        let meta;
+        if (create) {
+          if (seats) { rejection = 'collision'; return; }
+          const { mode, teamSize, mapId } = config;
+          if (![1,2,3].includes(teamSize) || !(mode === 'br' ? mapId === 'backrooms_complex' : mode === 'arena' && squadMaps.has(mapId))) return;
+          seats = {};
+          meta = { mode, teamSize, mapId, status: 'lobby', matchSeed: 0, revision: 1 };
+        } else {
+          if (!seats) return;
+          meta = seats[squadOrder(seats)[0]].meta;
+          const inv = config.invite;
+          if (inv) {
+            const sender = seats[inv.seat]?.player;
+            if (!sender || sender.playerId !== inv.from || sender.joinedAt !== inv.joinedAt || now - inv.stamp > 120000) {
+              rejection = 'missing'; return;
+            }
+          }
+          if (profile.playerId && Object.values(seats).some(s => s.player.playerId === profile.playerId)) {
+            rejection = 'duplicate'; return;
+          }
+          if (meta.status !== 'lobby') { rejection = 'playing'; return; }
+          if (seats[id] || Object.keys(seats).length >= meta.teamSize) { rejection = 'full'; return; }
+        }
+        // Server offset can vary by a few ms across clients. Never displace a live host on join.
+        const joinedAt = Math.max(now, ...Object.values(seats).map(seat => seat.player.joinedAt + 1));
+        seats[id] = { player: { ...profile, id, team: 'blue', squadId: 'sq_party', joinedAt,
+          ready: false, emote: '', emoteTs: 0, griddy: false, iceFlex: false } };
+        return stampSquad(seats, meta);
+      }, undefined, false);
+    } finally { control.off('value', warm); }
+    if (!result.committed || squad !== s) throw Error(rejection);
+    s.listener = control.on('value', snap => readSquad(s, snap.val()), cbs.onLost);
+    if (!s.meta) readSquad(s, result.snapshot.val());
+    s.ping = setInterval(() => { if (s === squad && s.meta.status === 'playing') measurePing(); }, 3500);
+    return { roomId, myId, meta: s.meta };
+  }
+
+  async function leaveSquad(s, resumeWatch) {
+    clearInterval(s.ping); clearTimeout(s.loadTimer);
+    squad = null;
+    s.disconnect();
+    if (s.listener) s.control.off('value', s.listener);
+    s.detach.forEach(fn => fn());
+    roomRef = myPlayerRef = myId = roomId = null;
+    lastPingMs = null;
+    if (resumeWatch && lastLobbyWatchCb) watchPermanentLobbies(lastLobbyWatchCb).catch(() => {});
+    if (!s.connected) return; // the server already owns the disconnect operation
+    await s.root.update(s.remove);
+    await Promise.all(Object.keys(s.remove).map(path => s.root.child(path).onDisconnect().cancel()));
+  }
+
   // Permanente oder private Lobby betreten (mit Auto-Reconnect & onDisconnect)
   async function joinRoom(id, mapId, profile, cbs = {}) {
     await init();
@@ -279,6 +535,21 @@
 
   function updatePlayer(patch) {
     if (!myPlayerRef) return;
+    if (squad) {
+      const s = squad;
+      if (!s.connected) return;
+      if (s.meta.status === 'lobby') {
+        if (patch.x != null) return;
+        // A plain update below /party could cancel an in-flight READY/start transaction.
+        s.control.child(s.id).transaction(seat => {
+          if (s !== squad || seat?.meta?.status !== 'lobby') return;
+          return { ...seat, player: { ...seat.player, ...patch } };
+        }, undefined, false).catch(s.cbs.onError);
+      } else if (s.meta.status === 'playing') {
+        myPlayerRef.update({ ...patch, matchId: s.meta.matchId, posSeq: ++posSeq }).catch(s.cbs.onError);
+      }
+      return;
+    }
     const data = Object.assign({}, patch, { lastSeen: serverNow() });
     if (Number.isFinite(data.x) && Number.isFinite(data.z)) data.posSeq = ++posSeq;
     myLastProfile = Object.assign(myLastProfile || {}, data);
@@ -292,6 +563,7 @@
 
   // Nur bestätigte Snapshots ausliefern, insbesondere beim Siegpunkt und beim Deploy.
   function changeMatch(transform) {
+    if (squad) return editSquad(transform).catch(squad.cbs.onError);
     if (!roomRef) return Promise.resolve(false);
     return roomRef.child("meta").transaction(transform, undefined, false)
       .then(result => result.committed)
@@ -331,6 +603,7 @@
   }
 
   function finishMatch(matchId) {
+    if (squad) return resetSquad(matchId);
     return changeMatch(meta => {
       if (!meta || meta.status !== 'playing' || meta.matchId !== matchId) return;
       return { ...meta, status: 'lobby', matchId: null, deployAt: 0,
@@ -386,6 +659,13 @@
     if (!roomRef || !myId) return Promise.resolve(true);
     const key = cleanKey(String(cubeId));
     const r = Math.max(0, Math.min(3, (tier | 0)));
+    if (squad) {
+      const match = squad.meta.matchId;
+      return editSquad((m, seats, id) => {
+        if (m.status !== 'playing' || m.matchId !== match || m.cubes?.[key]) return;
+        return { ...m, cubes: { ...m.cubes, [key]: { by: id, ts: serverNow(), r } } };
+      }).catch(() => false);
+    }
     return roomRef.child("brCubes/" + key).transaction(cur => {
       if (cur && (cur.ts || 0) >= (sinceTs || 0) && cur.by !== myId) return; // schon geöffnet -> Abbruch
       return { by: myId, ts: serverNow(), r };
@@ -401,12 +681,17 @@
   function sendEvent(ev) {
     if (!roomRef || !myId) return;
     const payload = Object.assign({}, ev, { from: myId, ts: serverNow() });
+    if (squad) {
+      if (!squad.connected || squad.meta.status !== 'playing') return;
+      payload.matchId = squad.meta.matchId;
+    }
     const ref = roomRef.child("events").push(payload);
     // Kurzlebige Schuss-/Hit-Events nach 3.5s selbst aufräumen
     setTimeout(() => ref.remove().catch(() => {}), 3500);
   }
 
   async function leaveRoom(resumeWatch = true) {
+    if (squad) return leaveSquad(squad, resumeWatch).catch(err => console.warn('Squad cleanup', err));
     if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     lastPingMs = null; pingInFlight = false;
     if (connListener && db) { db.ref(".info/connected").off("value", connListener); connListener = null; }
@@ -647,7 +932,139 @@
     return true;
   }
 
+  // Permanent public IDs are separate from the per-connection room seats.
+  // Never publish account credentials, inventory or the private save here.
+  const socialRef = path => db.ref('social07/' + path);
+  const publicId = id => /^[A-HJ-NP-Z2-9]{10}$/.test(id);
+  const nameKey = name => encodeURIComponent(name.trim().normalize('NFC').toLowerCase()).replace(/\./g,'%2E');
+  const pairKey = (a,b) => [a,b].sort().join('_');
+
+  async function socialProfile(username, name) {
+    await init();
+    const account = username && db.ref('accounts/' + cleanKey(username) + '/playerId');
+    const storageKey = 'flex07.guestId';
+    let id;
+    if (account) id = (await account.once('value')).val();
+    else try { id = localStorage.getItem(storageKey); } catch {}
+    if (!publicId(id)) {
+      // Reserve before publication, including simultaneous first logins.
+      let reservation;
+      do {
+        id = squadCode() + squadCode();
+        reservation = await socialRef('profiles/' + id).transaction(old => old ? undefined : { reserved:true }, undefined, false);
+      } while (!reservation.committed);
+      if (account) {
+        const picked = await account.transaction(old => publicId(old) ? old : id);
+        if (picked.snapshot.val() !== id) await socialRef('profiles/' + id).remove();
+        id = picked.snapshot.val();
+      } else try { localStorage.setItem(storageKey,id); } catch {}
+    }
+    const previous = (await socialRef('profiles/' + id + '/name').once('value')).val();
+    const patch = { ['profiles/' + id]:{ name }, ['names/' + nameKey(name) + '/' + id]:true };
+    if (previous && nameKey(previous) !== nameKey(name)) patch['names/' + nameKey(previous) + '/' + id] = null;
+    await socialRef('').update(patch);
+    return id;
+  }
+
+  async function findPlayer(input) {
+    const query = input.trim(), code = query.replace(/^#/,'').replace(/[- ]/g,'').toUpperCase();
+    const ids = new Set(publicId(code) ? [code] : []);
+    if (query && !query.startsWith('#')) {
+      const byName = await socialRef('names/' + nameKey(query)).limitToFirst(20).once('value');
+      byName.forEach(s => { if (publicId(s.key)) ids.add(s.key); });
+    }
+    const rows = await Promise.all([...ids].map(async id => {
+      const name = (await socialRef('profiles/' + id + '/name').once('value')).val();
+      if (name && (id === code || nameKey(name) === nameKey(query))) return { id,name };
+    }));
+    return rows.filter(Boolean);
+  }
+
+  function watchFriends(id, render, error) {
+    const rows = new Map(), detach = [], peers = new Map();
+    let closed = false, presence;
+    const listen = (ref,type,fn,bag=detach) => {
+      ref.on(type,fn,error);
+      bag.push(() => ref.off(type,fn));
+    };
+    listen(db.ref('.info/connected'),'value', async snap => {
+      if (!snap.val()) return;
+      const ref = presence = socialRef('online/' + id).push();
+      try {
+        await ref.onDisconnect().remove();
+        if (!closed && ref === presence) await ref.set(true);
+      } catch { if (!closed) error(); }
+    });
+    const contacts = socialRef('contacts/' + id);
+    listen(contacts,'child_removed',snap => {
+      peers.get(snap.key)?.forEach(off => off());
+      peers.delete(snap.key);
+      rows.delete(snap.key);
+      if (!closed) render([...rows.values()]);
+    });
+    listen(contacts,'child_added',snap => {
+      const peer = snap.key;
+      if (!publicId(peer) || peer === id || peers.has(peer)) return;
+      const bag = [], row = { id:peer };
+      peers.set(peer,bag);
+      const refresh = () => { if (!closed) render([...rows.values()]); };
+      listen(socialRef('links/' + pairKey(id,peer)),'value',s => {
+        row.link = s.val();
+        if (row.link) {
+          if (!rows.has(peer)) {
+            rows.set(peer,row);
+            listen(socialRef('profiles/' + peer + '/name'),'value',p => { row.name=p.val(); refresh(); },bag);
+            listen(socialRef('online/' + peer),'value',p => { row.online=p.exists(); refresh(); },bag);
+          }
+        } else {
+          rows.delete(peer);
+          while (bag.length > 1) bag.pop()();
+        }
+        refresh();
+      },bag);
+    });
+    return () => {
+      closed = true;
+      detach.forEach(off => off());
+      peers.forEach(bag => bag.forEach(off => off()));
+      if (presence) presence.remove().catch(() => {});
+    };
+  }
+
+  async function friendAction(id, peer, action, expected) {
+    if (!publicId(id) || !publicId(peer) || peer === id) return false;
+    const ref = socialRef('links/' + pairKey(id,peer));
+    const token = action === 'request' ? ref.push().key : expected?.token;
+    const paths = ['contacts/'+id+'/'+peer, 'contacts/'+peer+'/'+id];
+    const party = squad;
+    const result = await ref.transaction(link => {
+      if (action === 'request' && !link) return { from:id, accepted:false, token };
+      if (!link || link.from !== expected?.from || link.token !== token) return;
+      if (action === 'accept' && !link.accepted && link.from === peer) return { ...link, accepted:true };
+      if (action === 'remove' && link.accepted === expected.accepted) return null;
+      if (!link.accepted) return;
+      if (action === 'dismiss' && link.invite?.stamp === expected.invite?.stamp) return { ...link, invite:null };
+      if (action !== 'invite' || !party || party !== squad || !party.connected) return;
+      const m = party.meta, player = party.seats[party.id].player;
+      if (m.status !== 'lobby' || Object.keys(party.seats).length >= m.teamSize || player.playerId !== id) return;
+      if (Object.values(party.seats).some(s => s.player.playerId === peer)) return;
+      const stamp = serverNow();
+      if (link.invite?.from === id && stamp - link.invite.stamp < 10000) return;
+      return { ...link, invite:{ from:id, seat:party.id, joinedAt:player.joinedAt, stamp,
+        code:party.root.key.slice(3).toUpperCase(), mode:m.mode, size:m.teamSize } };
+    }, undefined, false);
+    if (!result.committed) return false;
+    if (action === 'request') {
+      await socialRef('').update({ [paths[0]]:token, [paths[1]]:token });
+    } else if (action === 'remove') {
+      // A simultaneous new request has its own token. Leave its listeners intact.
+      await Promise.all(paths.map(path => socialRef(path).transaction(cur => cur && cur !== token ? undefined : null)));
+    }
+    return true;
+  }
+
   window.NeonNet = {
+    socialProfile, findPlayer, watchFriends, friendAction,
     PERMANENT_LOBBIES,
     fetchAlliances,
     writeAlliance,
@@ -669,6 +1086,7 @@
     loginAccount,
     saveCloudAccount,
     joinRoom,
+    joinSquad, squadCode, configureSquad, readySquad, startSquad, squadLoaded, squadResult,
     updatePlayer,
     updateMeta,
     beginWarmup,

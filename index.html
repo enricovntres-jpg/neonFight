@@ -396,11 +396,37 @@ body.tv-on #menu-screen{opacity:0!important;pointer-events:none!important}
 #hud #minimap-wrap .mm-head{background:rgba(14,16,20,.92);color:rgba(245,247,250,.7);border-top:1px solid rgba(245,247,250,.1);font-style:normal;letter-spacing:1.6px}
 #hud #minimap-wrap .mm-n{color:#FF2424}
 body.touch-active #hud #minimap-wrap{top:max(118px,calc(env(safe-area-inset-top) + 112px))}
-#hud .hud-streak-box{position:absolute;right:2px;top:174px;display:none;padding:4px 9px!important;background:rgba(14,16,20,.84)!important;background-image:none!important;border:1px solid rgba(245,247,250,.16)!important;border-left:3px solid #FF2424!important;box-shadow:none!important;filter:none!important;clip-path:none!important}
-#hud .hud-streak-box.v15-on{display:block}
-#hud .hud-streak-txt{font:900 10px/1 system-ui,"Segoe UI",sans-serif;font-style:normal;letter-spacing:1.6px;color:#F5F7FA;text-shadow:none;font-variant-numeric:tabular-nums}
-body.touch-active #hud .hud-streak-box{top:282px}
-@media (max-width:700px){#hud .hud-streak-box{top:150px}}
+body.mb-open #dnum-layer{display:none}
+body.mb-open #p56-count{top:12%;scale:.7;transform-origin:top left}
+body.mb-open #announcer-bar{top:6%}
+#btn-end-recent{border-color:#6adbe9;color:#9be9ff}
+#mb-toggle,#match-board button{border:0;background:#222937;color:#f5f7fa;cursor:pointer;pointer-events:auto;font:800 10px system-ui;letter-spacing:.6px;padding:5px 8px;touch-action:manipulation}
+#mb-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:3px}
+#mb-toggle kbd{font:bold 10px monospace;color:#fcee09}
+body.touch-active #mb-toggle kbd{display:none}
+body.touch-active #mb-toggle{justify-content:center;min-height:30px}
+#match-board{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(548px,95vw);background:#0b0e15f5;border:1px solid #394150;border-top:3px solid #ff3035;box-shadow:0 12px 40px #0009;color:#f4f6fb;z-index:44;pointer-events:auto;font:700 12px/1.3 system-ui;font-variant-numeric:tabular-nums;text-shadow:none}
+#match-board header,#mb-summary{display:flex;align-items:center;padding:9px 12px;gap:12px}
+#mb-title{letter-spacing:1px;font-weight:950}
+#mb-count{color:#8edff1;margin-right:auto;font-size:11px}
+#mb-scroll{max-height:min(42dvh,310px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+#match-board table{border-collapse:collapse;width:100%;font:inherit;text-align:right}
+#match-board :is(td,th){padding:7px 6px;white-space:nowrap;border-bottom:1px solid #ffffff0f}
+#match-board th{position:sticky;top:0;background:#1a202d;color:#b8c2d1;letter-spacing:.4px;font-size:10px}
+#match-board :is(td,th):nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+#match-board td:nth-child(3){font-weight:950;color:white}
+#match-board td:last-child{padding-right:12px;color:#aab8ca;font-size:10px}
+#match-board tr.mine{background:#ffdf001a;color:#fcee09;box-shadow:inset 3px 0 #fcee09}
+#match-board .mate td:nth-child(2){color:#5ce4ff}
+#match-board small{font-size:8px;opacity:.65;margin-left:4px}
+#mb-summary{color:#c3cede;font-size:11px;background:#141a26;justify-content:space-between;flex-wrap:wrap;gap:5px}
+@media(max-width:550px){#match-board{font-size:10px}#match-board :is(td,th){padding:6px 3px}#match-board th,#match-board td:last-child{font-size:8px}#match-board :is(td,th):nth-child(2){max-width:23vw}#match-board small{display:none}#mb-summary{font-size:10px}}
+#hud #kill-counter{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 4px 3px;border-top:1px solid #ffffff24;background:#0e1014e8;font:800 9px/1 system-ui,sans-serif;letter-spacing:.5px;color:#aab2bf;font-variant-numeric:tabular-nums}
+#kill-counter span{display:inline-flex;align-items:baseline;gap:4px}
+#kill-counter b{font-size:12px;color:#f5f7fa}
+#kill-counter .hot,#kill-counter .hot b{color:#fcee09}
+body.touch-active #hud #kill-counter{letter-spacing:0;font-size:8px;padding-inline:1px}
+@media(max-width:700px){#hud #kill-counter{letter-spacing:0;font-size:8px;padding-inline:1px}}
 /* [O] Phone: leises Rand-Icon (Push-Toast klappt nur kurz auf) */
 #hud #pp-badge{top:50%;right:0;transform:translateY(-50%);padding:6px 4px 6px 6px;font-size:0;letter-spacing:0;opacity:.4;border-right:0;background:rgba(14,16,20,.62)}
 #hud #pp-badge kbd{font:900 9px/1 system-ui,sans-serif;margin:0;padding:1px 3px}
@@ -602,7 +628,6 @@ body.twin-fire #crosshair{filter:drop-shadow(0 0 3px #FF2424);transform:translat
 body.touch-active :is(#v15-esc,#hud-controls-hint,#ammo-panel,#weap-slots,#heal-slot,#br-loot-prompt,#metro-interact-ui,#slot-interact-ui,#p49-taunt,#p47-hype,#p47-trapsel,#flowlab-hud,#crow-prompt,#cc-toggle,#pp-badge,#ew-flexwheel){display:none!important}
 body.touch-active #hud .hud-sector-box{margin-left:calc(46px + env(safe-area-inset-left,0px))}
 body.touch-active #hud #minimap-wrap{top:max(10px,env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right,0px))}
-body.touch-active #hud .hud-streak-box{top:142px}
 body.touch-active #hud #hr-pill{top:max(190px,calc(env(safe-area-inset-top) + 184px))}
 /* ===== v0.16: MAP STUDIO // 07 auf Handy & Tablet ===== */
 .msm-bar,.msm-info,.msm-fabs,.msm-foot,.msm-sheet{display:none}
@@ -1220,66 +1245,94 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 @media (max-width:760px){.wk-top{flex-wrap:wrap}.walk.visit .wk-name{flex:1 1 100%}#wk-respect kbd{display:none!important}}
 /* ===== /v0.33c ===== */
 </style>
+<style>
+/* Private squad dock */
+#lobby-screen.squad .lobby-bottom{width:min(100%,1140px);align-self:center;align-items:stretch;max-height:49vh;overflow:auto;pointer-events:auto}
+#lobby-screen.squad .lobby-panel{min-width:0;background:rgba(14,16,20,.96);clip-path:none}
+.squad #lob-players{display:grid;gap:5px}
+.sq-seat{background:#1b1f26;font:800 11px/1.5 system-ui;color:#f5f7fa;padding:5px 8px;min-width:0;border-left:2px solid #48505c}
+.sq-seat b,.sq-seat small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq-seat small{color:#a7afbc;letter-spacing:1px}
+.sq-seat.ready{border-color:#4fe6a2}
+.sq-seat.ready small{color:#4fe6a2}
+.sq-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sq-row>*{min-width:0;flex:1}
+#sq-code{font:900 19px/1.1 monospace;color:#f5f7fa;letter-spacing:3px}
+#sq-config{margin-bottom:0}
+#sq-config label{display:grid;gap:3px;color:#a7afbc;font:800 9px system-ui;letter-spacing:1.6px}
+#sq-config label:last-child{flex:1.4}
+#sq-config select{width:100%;min-width:0;padding:7px;background:#1a1d24;border:1px solid #38404c;color:white;font:700 11px system-ui}
+.squad .btn{font:800 11px/1.3 system-ui;letter-spacing:.6px;padding:8px 5px;white-space:normal;transform:none;box-shadow:none!important}
+.squad .btn:disabled{opacity:.48;cursor:default}
+.squad .lob-weap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.squad .lobby-loadout .row .btn{width:auto;min-width:0;flex:1}
+.squad #lob-start{font-size:11px!important;letter-spacing:1px}
+.squad #lob-players{grid-template-columns:repeat(auto-fit,minmax(min(100px,30%),1fr))}
+.squad #sq-note{letter-spacing:.3px}
+#hud:has(#sq-hud:not(.hidden)) #killfeed{top:calc(max(12px,env(safe-area-inset-top)) + 156px)}
+.squad #lob-flex{letter-spacing:.35px}
+#sq-ready[aria-pressed=true]{color:#102821;background:#4fe6a2}
+#sq-note{font:700 11px/1.4 system-ui;color:#c7cdd7;min-height:15px;margin-top:5px}
+#sq-hud{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 36px);left:max(12px,env(safe-area-inset-left));width:clamp(138px,16vw,196px);display:grid;gap:3px;pointer-events:none}
+#sq-hud>div{background:rgba(14,16,20,.82);padding:5px 7px;border-left:2px solid #65d9ff}
+#sq-hud header{display:flex;justify-content:space-between;font:800 10px/1.3 system-ui;gap:5px;color:#fff}
+#sq-hud b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sq-hud small{color:#c6d0dc}
+#sq-hud i{display:block;background:linear-gradient(to right,var(--fill) var(--pct),#3b414b var(--pct));height:3px;margin-top:3px;--fill:#4fe6a2}
+#sq-hud i+i{--fill:#69baff}
+@media(max-width:960px){
+  #lobby-screen.squad .lobby-bottom{max-height:50vh;grid-template-columns:1fr}
+  .squad .panel-hint,.squad .brand-logo,.squad .panel-head{display:none}
+  .squad .lobby-panel{padding:7px 9px}
+  .squad .lobby-top{justify-content:center}
+  .squad .lobby-top-actions{gap:4px}
+}
+@media(max-height:520px) and (min-width:660px){
+  #lobby-screen.squad .lobby-bottom{grid-template-columns:1fr 1.15fr}
+}
+</style>
+<style>
+#menu-screen .top-nav .nav-tabs{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+.friend-count:not(:empty){display:inline-block;background:#ff3434;color:white;font:900 11px system-ui;padding:1px 5px;margin-left:4px;border-radius:12px}
+#friends{margin:auto;width:min(475px,94vw);max-height:88dvh;overflow:auto;padding:20px;border:1px solid #394150;border-top:3px solid #ff3035;background:#0e1015;color:#f5f7fa;text-align:left;font:700 13px/1.35 system-ui;box-shadow:0 25px 100px #000b;touch-action:pan-y;color-scheme:dark;overscroll-behavior:contain}
+#friends::backdrop{background:#03060cca;backdrop-filter:blur(6px)}
+#friends :is(header,form,.fr-row,.fr-id){display:flex;gap:8px;align-items:center}
+#friends header{justify-content:space-between;font:1000 21px system-ui;letter-spacing:-.7px}
+#friends header i{color:#ff3939}
+#friends :is(button,input,select){border:1px solid #373f50;color:inherit;background:#1a2030;min-height:36px;font:800 11px system-ui;padding:6px 10px;border-radius:4px;cursor:pointer;touch-action:manipulation}
+#friends input{background:#080b10;min-width:0;flex:1;cursor:text;font-size:14px;user-select:text}
+#friends button.primary{background:#fcee09;color:#090b10;border-color:transparent}
+#friends button:hover{border-color:white;filter:brightness(1.2)}
+#friends button:disabled{opacity:.55;cursor:default}
+#friends .fr-id{margin:16px 0 10px;padding:10px;background:#171c24;flex-wrap:wrap}
+#friends code{font:900 16px monospace;color:#54e4ff;letter-spacing:1px;flex:1;user-select:all}
+#friends small,#friends label,#fr-message{font:700 11px/1.4 system-ui;color:#b6c0d0;display:block}
+#fr-message{min-height:18px;margin:9px 0;color:#7fe6ff}
+#friends h3{margin:15px 0 5px;font:900 11px system-ui;color:#cad2df;letter-spacing:1px}
+#friends .fr-row{border-top:1px solid #303541;padding:10px 0;flex-wrap:wrap}
+#friends .fr-row>div{flex:1 1 124px;overflow-wrap:anywhere}
+#friends .fr-live{color:#68edb1}
+#friends .fr-row button{min-height:32px}
+#friends #fr-create{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#friends #fr-create span{flex:1 1 114px}
+#friends #fr-create select{width:auto;max-width:100%;margin:0;padding:5px 8px}
+@media(max-width:600px){#lob-friends{font-size:10px;padding:5px}}
+</style>
 </head>
 <body translate="no" class="notranslate">
 <!-- PHASE 55: LADE-SPLASH (Klick überspringt; blendet sich notfalls per CSS selbst aus) -->
 <div id="fx-splash" onclick="this.remove()">
-  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="sp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1014"/><stop offset=".45" stop-color="#4a0f1a"/><stop offset=".68" stop-color="#ff2424"/><stop offset=".82" stop-color="#ff9a3c"/></linearGradient></defs>
-    <rect width="1600" height="900" fill="url(#sp-sky)"/>
-    <circle cx="1090" cy="560" r="190" fill="#ffd7a0"/>
-    <path fill="#160c10" d="M0 900V610h90v-70h70v120h60V500h110v190h80V590h90v60h70V470h60v-40h20v40h40v220h90V600h120v80h80V520h130v160h70V440h50v-60h12v60h58v230h90V580h120v110h90V560h100v340z"/>
-    <path fill="#0e1014" d="M0 900V760h220l60-50h140l90 70h200v120z"/>
-    <!-- Independent action layers, in the same 1600 × 900 coordinate system as the skyline. -->
-    <g id="sp-target" transform="translate(272 446)">
-      <path fill="#0e1014" d="M-19 54l5-44-13-20 11-16h32l11 16-13 20 5 44h-12l-7-32-7 32z"/>
-      <circle cy="-40" r="13" fill="#0e1014"/>
-      <g fill="none" stroke="#fff1d2" stroke-width="4">
-        <circle cy="-9" r="39"/><path d="M-57-9h29m56 0h29M0-66v26m0 62v26"/>
-      </g>
-      <circle cy="-9" r="6" fill="#ff2424"/>
-    </g>
-    <g id="sp-grapple" fill="none" stroke-linejoin="round">
-      <path d="M122 717L906 270" stroke="#08090c" stroke-width="16"/>
-      <path d="M122 714L906 267" stroke="#00f0ff" stroke-width="5"/>
-      <path d="M174 656L480 482M397 599L687 434M615 386L794 284" stroke="#ff4545" stroke-width="3"/>
-      <path d="M835 301l30-37 34 3-10 35-38 10 16-19z" stroke="#0e1014" stroke-width="6" fill="#e1eeef"/>
-    </g>
-    <!-- Runner -->
-    <g transform="translate(980 150)">
-      <path fill="#0e1014" d="M-190 750c10-200 60-330 140-370-60-40-90-110-80-200 10-110 90-170 180-165 100 5 170 80 165 195-3 80-30 135-80 170 90 40 150 160 170 370z"/>
-      <path fill="#1b1f27" d="M-80 200c0-95 55-145 128-145s125 55 122 148c-2 85-55 165-122 168S-80 290-80 200z"/>
-      <path fill="#c58f6e" d="M-42 215c0-60 38-98 90-98s90 40 88 100c-2 62-44 122-90 122s-88-60-88-124z"/>
-      <path fill="#0e1014" d="M-55 175h208l-14 38H-42z"/><path fill="#ff2424" d="M-30 188h160v9H-30z"/>
-      <path fill="#2a0d10" d="M0 258q46 22 96 0-10 46-48 46t-48-46z"/>
-      <path fill="#f5f7fa" d="M6 264l13 4-2 17-10-5zM23 270l13 2v20l-12-4zM40 273h15l-1 22h-13zM59 272l13-3 1 19-12 5zM76 267l12-5-5 18-7 6z"/>
-      <path class="gl" fill="#fff" d="M30 262l5 13 13 5-13 5-5 13-5-13-13-5 13-5zM74 256l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
-      <path fill="#f5f7fa" d="M-60 385l60 60 40 190-24 8-50-175-55-55zM160 385l-55 62-30 188 24 8 40-172 52-55z"/>
-      <g id="sp-weapon" transform="translate(209 475) rotate(-54)" stroke="#08090c" stroke-width="7">
-        <path fill="#161c27" d="M-102-19h81l20-22h137l26 14h72v38h-91l-29 17h-127l-43 14h-46z"/>
-        <path fill="#0c1017" d="M233-16h59v-7h34v27h-93zM16 21L-9 96h33l31-75m25 0 15 75 47-7-25-68M46-43v-21h53v21"/>
-        <path stroke="#ff3838" d="M-8-19h129m22 13h68"/>
-        <path fill="#c58f6e" d="M-20 56l36-19 24 11-7 39-39 14-32-20z"/>
-        <path fill="#1b1f27" d="M-36 67l42 35-107 93-44-78z"/>
-      </g>
-      <!-- Cash-Fächer -->
-      <g transform="translate(-190 500)">
-        <g fill="#2f8a5a" stroke="#d9f5e4" stroke-width="4">
-          <rect x="-34" y="-190" width="68" height="190" transform="rotate(-48)"/><rect x="-34" y="-196" width="68" height="196" transform="rotate(-28)"/><rect x="-34" y="-200" width="68" height="200" transform="rotate(-8)"/><rect x="-34" y="-196" width="68" height="196" transform="rotate(12)"/><rect x="-34" y="-188" width="68" height="188" transform="rotate(32)"/>
-        </g>
-        <g fill="#d9f5e4" font-family="Arial Black,Arial,sans-serif" font-size="42" text-anchor="middle"><text y="-140" transform="rotate(-48)">$</text><text y="-146" transform="rotate(-28)">$</text><text y="-150" transform="rotate(-8)">$</text><text y="-146" transform="rotate(12)">$</text><text y="-138" transform="rotate(32)">100</text></g>
-        <path fill="#c58f6e" d="M-45-30q45-30 85 5l20 45-30 40h-55l-30-45z"/>
-        <path fill="#1b1f27" d="M-30 55h65l80 90-60 55z"/>
-      </g>
-    </g>
-    <g fill="#2f8a5a" stroke="#d9f5e4" stroke-width="3"><rect x="560" y="220" width="86" height="40" transform="rotate(-22 603 240)"/><rect x="1360" y="190" width="70" height="33" transform="rotate(31 1395 206)"/><rect x="760" y="520" width="58" height="27" transform="rotate(14 789 533)"/><rect x="1430" y="520" width="92" height="43" transform="rotate(-37 1476 541)"/></g>
-  </svg>
-  <div class="sp-copy"><h1>FLEXSTAX<i>//</i>07</h1><b>ELUSIVE. LETHAL. // LOADING ARENA…</b><span class="sp-line"><i></i></span></div>
+  <div class="sp-copy">
+    <h1>FLEXSTAX<i>//</i>07</h1>
+    <div class="sp-load-status" role="status" data-i18n="start.loading">LOADING ARENA…</div>
+    <div class="sp-line" aria-hidden="true"><i></i></div>
+    <button type="button" data-i18n="start.skip">CLICK TO SKIP</button>
+  </div>
 </div>
 <div id="lobby-lookbook" aria-hidden="true" hidden>
   <div class="lb-ink"></div>
   <div class="lb-print">
-    <div>FLEXSTAX // 07</div>
+    <div>FLEXSTAX<span>//07</span></div>
     <div id="lb-arena"></div>
   </div>
   <div class="lb-flash"></div>
@@ -1414,7 +1467,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     <div class="start-name">
       <label for="start-name" data-i18n="start.nameLbl">CALLSIGN</label>
       <input type="text" id="start-name" maxlength="14" placeholder="ENTER NAME…" data-i18n-ph="start.namePh" autocomplete="off">
-      <div class="err" id="name-err"></div>
+      <div class="err" id="name-err" role="alert"></div>
     </div>
     <div class="start-actions">
       <button type="button" class="st-btn st-primary" id="btn-quick-start"><b data-i18n="start.quick">QUICK START</b><small data-i18n="start.quickSub">3v3 · 3 OPPONENTS · INSTANT</small></button>
@@ -1423,7 +1476,8 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <button type="button" class="st-btn" id="btn-start-settings"><b data-i18n="start.settings">SETTINGS</b><small data-i18n="start.settingsSub">SENSITIVITY · AUDIO · LANGUAGE</small></button>
     </div>
     <div class="start-foot">
-      <button class="st-link" id="btn-confirm-name" type="button" data-i18n="start.menu">MAIN MENU →</button>
+      <button class="st-link" id="btn-confirm-name" type="button" data-i18n="start.menu">MAIN MENU</button>
+      <span aria-hidden="true">—</span>
       <button class="st-link" id="btn-start-cloud" type="button" data-i18n="start.cloud">CLOUD ACCOUNT</button>
     </div>
   </div>
@@ -1483,6 +1537,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 
     <nav class="nav-tabs" aria-label="Main navigation">
       <button class="nav-btn active" id="nav-play-btn" type="button"><span data-i18n="nav.play">PLAY</span></button>
+      <button class="nav-btn" type="button" id="nav-friends"><span data-de="FREUNDE">FRIENDS</span><b class="friend-count"></b></button>
       <button class="nav-btn" id="nav-shop-btn" type="button"><span data-i18n="nav.shopHub">SHOP</span></button>
       <button class="nav-btn" id="nav-loadout-btn" type="button"><span data-i18n="nav.loadout">LOADOUT</span><b class="daily-dot hidden" id="drop-dot">!</b></button>
       <button class="nav-btn" id="nav-season-btn" type="button"><span data-i18n="nav.season">PASS</span><b class="daily-dot hidden" id="nav-season-dot">!</b></button>
@@ -1917,7 +1972,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
           <button type="button" class="fx-tool fx-tool-tut" id="btn-tutorial"><span data-i18n="p61.tutBtn">TUTORIAL // 00</span></button>
         </div>
         <div class="private-row fx-private" id="fx-private-row">
-          <input type="text" id="inp-code" maxlength="6" placeholder="CODE" style="text-transform:uppercase;letter-spacing:2px;text-align:center;font-weight:900">
+          <input type="text" id="inp-code" maxlength="12" placeholder="CODE" autocomplete="off" aria-label="Lobby Code" style="text-transform:uppercase;letter-spacing:2px;text-align:center;font-weight:900">
           <button class="fx-mini" id="btn-join" type="button" data-i18n="mode.join">JOIN</button>
           <button class="fx-mini ghost" id="btn-host" type="button" data-i18n="mode.create">CREATE</button>
         </div>
@@ -1926,6 +1981,15 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
           <button type="button" id="btn-more-modes"></button><div id="fx-more-modes" class="hidden"></div>
         </div>
         <!-- Kontext-Bereich: SOLO VS BOTS (interne ID bleibt "offline") -->
+        <div class="mode-pane hidden" id="sq-private">
+          <div class="mode-row">
+            <label for="sq-initial" data-i18n="mode.teamSize">TEAM SIZE</label>
+            <select id="sq-initial" class="compact-select">
+              <option value="1">SOLO</option><option value="2" selected>DUO</option><option value="3">TRIO</option>
+            </select>
+          </div>
+          <div class="mode-desc" data-de="Squad erstellen oder mit einem fünfstelligen Code beitreten.">Create a squad or join with a five-character code.</div>
+        </div>
         <div class="mode-pane" id="pane-offline">
           <div class="mode-row">
             <label for="sel-mode" style="margin:0;white-space:nowrap" data-i18n="mode.teamSize">TEAM SIZE</label>
@@ -2034,7 +2098,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
         <!-- GROSSER SCHRÄGER GELBER PLAY-BUTTON -->
         <button type="button" class="play-cta" id="btn-play-main">
           <span class="play-cta-main">DEPLOY</span>
-          <span class="play-cta-sub" id="play-cta-sub">SOLO 3v3 • 3 OPPONENTS • RANDOM ARENA</span>
+          <span class="play-cta-sub" id="play-cta-sub" role="status">SOLO 3v3 • 3 OPPONENTS • RANDOM ARENA</span>
         </button>
         <div class="v9-foot hidden" id="v9-bot-note"><span data-i18n="v9.botNote">Bots fill open slots automatically if needed</span></div>
       </div>
@@ -2101,6 +2165,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <span class="lob-banner-title" id="lob-title">LOBBY // READY</span>
     </div>
     <div class="lobby-top-actions">
+      <button class="hud-btn hidden" type="button" id="lob-friends"><span data-de="FREUNDE">FRIENDS</span><b class="friend-count"></b></button>
       <button class="hud-btn" id="lob-phone" type="button"><span data-i18n="lobby.phone">STAX-PHONE [P]</span></button>
       <button class="hud-btn hidden" id="lob-share" type="button" style="border-color:var(--y);color:var(--y)" data-de="🔗 TEILEN">🔗 SHARE</button>
       <button class="hud-btn" id="lob-leave" type="button" style="border-color:var(--m);color:#ff6b94" data-i18n="lobby.leave">← BACK</button>
@@ -2113,7 +2178,17 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
         <span class="panel-title" data-de="👥 SQUAD AUF DER 3D-BÜHNE">👥 SQUAD ON THE 3D STAGE</span>
         <span class="panel-hint">LIVE</span>
       </div>
+      <div class="sq-row hidden" id="sq-invite">
+        <strong id="sq-code"></strong>
+        <button type="button" class="btn btn-g" id="sq-copy" data-de="KOPIEREN">COPY CODE</button>
+        <button type="button" class="btn btn-g" id="sq-link" data-de="LINK TEILEN">SHARE LINK</button>
+      </div>
       <div class="lobby-list" id="lob-players"></div>
+      <div class="sq-row hidden" id="sq-config">
+        <label><span data-de="MODUS">MODE</span><select id="sq-mode"><option value="arena">ARENA</option><option value="br">BACKROOMS BR</option></select></label>
+        <label>SQUAD<select id="sq-size"><option value="1">SOLO</option><option value="2">DUO</option><option value="3">TRIO</option></select></label>
+        <label>MAP<select id="sq-map"></select></label>
+      </div>
       <div class="lob-bots-box hidden" id="lob-bots-box">
         <div class="lob-bots-head"><span>🤖 KI-BOTS IM MATCH</span><small id="lob-bots-hint">HOST-OPTION</small></div>
         <div class="lob-bots-btns" id="lob-bots-btns">
@@ -2162,9 +2237,12 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
         <button class="btn btn-g" id="lob-flex" type="button">FLEX FX: OFF</button>
       </div>
       <div class="row" style="margin-bottom:0">
+        <button type="button" class="btn btn-g hidden" id="sq-sync">SYNC EMOTE [Y]</button>
+        <button type="button" class="btn btn-g hidden" id="sq-ready" aria-pressed="false">READY</button>
         <button class="btn btn-g hidden" id="lob-flex-mode" type="button" style="flex:.72;font-size:10px;padding:8px 5px">⌚ WRIST CHECK</button>
         <button class="btn btn-y play-cta-inline" id="lob-start" type="button" style="flex:1.25" data-i18n="lobby.start">START MATCH</button>
       </div>
+      <div id="sq-note" class="hidden" role="status"></div>
       <div id="lob-wait" class="status hidden" style="color:var(--c)"></div>
     </div>
   </div>
@@ -2590,6 +2668,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
           <button type="button" class="btn pmr-qa-btn qa-stax hidden" id="btn-end-stax">REVIEW &amp; POST SHOTS</button>
         </div>
         <div class="pm-sec-grid">
+          <button type="button" class="btn btn-g pm-sec hidden" id="btn-end-recent"></button>
           <button class="btn btn-g pm-sec" id="btn-end-sponsors" data-i18n="pm.sponsors">SPONSORS &amp; GEAR</button>
           <button class="btn btn-g pm-sec" id="btn-end-shop" data-i18n="pm.shop">ITEM SHOP</button>
           <button class="btn btn-g pm-sec" id="btn-end-lb" data-i18n="pm.lb">LEADERBOARD</button>
@@ -2677,16 +2756,28 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
     </div>
     <div class="box hud-comic score" id="hud-score-box"><span class="c-blue" id="sc-blue">0</span> <span class="sc-vs">:</span> <span class="c-red" id="sc-red">0</span> <small class="sc-cap" id="sc-cap">/15</small></div>
     <div class="box hud-comic score hidden" id="hud-lives-box" style="color:#ff4d6d;font-size:13px"><span data-i18n="hud.lives">LIVES</span>: <span id="hud-lives">❤️❤️❤️❤️</span></div>
-    <div class="box hud-comic hud-streak-box">
-      <div id="hud-streak" class="hud-streak-txt" data-de="SERIE: 0 🔥 (MAX 0)">STREAK: 0 🔥 (MAX 0)</div>
       <div class="hud-inspect-hint" id="hud-controls-hint" data-de="[SHIFT] SPRINT • [E] KRÄHEN • [G] PING • [Q/6] SCHILD • [F] HOOK">[SHIFT] SPRINT • [E] CROWS • [G] PING • [Q/6] SHIELD • [F] HOOK</div>
-    </div>
   </div>
   <!-- TAKTIK-MINIMAP (OBEN LINKS UNTER SEKTOR-BOX) -->
   <div id="minimap-wrap" class="box hud-comic">
     <canvas id="minimap-canvas" width="144" height="144"></canvas>
     <div class="mm-head"><span id="mm-status">RADAR</span><span class="mm-n" id="mm-compass">N</span></div>
+    <div id="kill-counter" class="hidden">
+      <span>KILLS <b id="hud-kills">0</b></span>
+      <span>STREAK <b id="hud-streak">0</b></span>
+    </div>
+    <button id="mb-toggle" type="button" class="hidden" aria-controls="match-board" aria-expanded="false"><span data-de="RANGLISTE">STANDINGS</span><kbd>TAB</kbd></button>
   </div>
+  <section id="match-board" class="hidden" aria-labelledby="mb-title">
+    <header><strong id="mb-title" data-de="RANGLISTE">STANDINGS</strong><span id="mb-count"></span><button type="button" id="mb-close" aria-label="Close">✕</button></header>
+    <div id="mb-scroll">
+      <table>
+        <thead><tr><th>#</th><th data-de="SPIELER">PLAYER</th><th>K</th><th>D</th><th>K/D</th><th>DMG</th><th data-de="SERIE">STREAK</th><th>STATUS</th></tr></thead>
+        <tbody id="mb-rows"></tbody>
+      </table>
+    </div>
+    <footer id="mb-summary"></footer>
+  </section>
   <div id="enf-hud" class="hidden"><div class="enf-head"><span id="enf-name">ENFORCER // 00</span><span id="enf-hp-txt">900</span></div><div class="enf-bar"><i id="enf-hp-fill"></i></div><div class="enf-dir"><b id="enf-arrow">▲</b><span id="enf-dist"></span></div></div>
   <div id="enf-banner" class="hidden"><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><b id="enf-banner-t"></b><small id="enf-banner-s"></small></div>
   <div id="heavy-tag" class="hidden"></div>
@@ -2717,6 +2808,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
   <div id="gulag-banner" class="comic-frame hidden"><i class="cp-f"></i><i class="cp cp-c"></i><i class="cp cp-m"></i><i class="cp cp-k"></i><div class="gb-title" id="gb-title">ROUND 1</div><div class="gb-sub" id="gb-sub">START IN 3...</div></div>
   <!-- PHASE 31 & 32: BACKROOMS ROYALE (32) HUD, EBENEN-ANZEIGE & 3D-ZONEN-INDIKATOR -->
   <!-- v0.15: BR-Status als EINE Editorial-Pill: Lebende · Ebene · Zonen-Countdown (Pfeil-Pill nur außerhalb der Zone) -->
+  <div id="sq-hud" class="hidden" aria-label="Squad"></div>
   <div id="br-hud" class="hidden">
     <div class="br-head">
       <span id="br-alive" class="v15-seg"><svg class="v15-ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="3.4" r="2.3" fill="currentColor"/><path d="M1.6 11.4c0-2.7 2-4.4 4.4-4.4s4.4 1.7 4.4 4.4z" fill="currentColor"/></svg><b>32</b><small>/32</small></span>
@@ -3115,6 +3207,15 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 <div id="wk-fade" aria-hidden="true"></div>
 <div id="lx-toast" role="status"></div>
 
+<dialog id="friends" aria-labelledby="fr-title">
+  <header><span id="fr-title"><span data-de="FREUNDE">FRIENDS</span> <i>//</i> 07</span><button type="button" id="fr-close" aria-label="Close">✕</button></header>
+  <div class="fr-id"><small data-de="DEINE ID">YOUR ID</small><code id="fr-id">…</code><button id="fr-copy" data-de="KOPIEREN">COPY</button></div>
+  <form id="fr-form"><input id="fr-input" maxlength="24" autocomplete="off" aria-label="Player ID / Name" required><button class="primary" data-de="SUCHEN">SEARCH</button></form>
+  <div id="fr-message" role="status"></div>
+  <div id="fr-results"></div>
+  <label id="fr-create"><span data-de="Einladung erstellt ein Squad">Invite creates a squad</span><select id="fr-mode"><option value="arena">ARENA</option><option value="br">BACKROOMS BR</option></select><select id="fr-size"><option value="2">DUO</option><option value="3">TRIO</option></select></label>
+  <div id="fr-list"></div>
+</dialog>
 <script src="assets/vendor/three.min.js"></script>
 <script src="multiplayer.js"></script>
 <script src="map-editor.js"></script>
