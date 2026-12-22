@@ -3295,18 +3295,41 @@ body.p49-mvp-on #end-screen :is(.end-card,.champ-banner,#podium-labels,.pmr-show
 .p49-mvp-row span{display:flex;flex-direction:column;gap:2px}
 .p49-mvp-row small{font-size:9.5px;font-weight:800;letter-spacing:2px;color:#9aa3b2}
 .p49-mvp-row b{font-size:18px;font-weight:900;letter-spacing:.8px}
-#p49-mvp-fans{color:#ff2424}
+#p49-mvp-score{color:#ff4545}
+#p49-mvp-round,#p49-mvp-own{font-size:13px;font-weight:700;color:#d4dbe6}
+#p49-mvp-round:empty,#p49-mvp-own:empty{display:none}
+body.p49-mvp-on #hud{visibility:hidden}
+body.p49-clean .p49-mvp{
+  width:min(100vw,56.25vh);margin:auto;align-items:center;text-align:center;padding:0 3% 8vh;
+  background:linear-gradient(transparent 54%,rgba(10,12,16,.94));box-sizing:border-box
+}
+body.p49-clean .p49-mvp-name{max-width:100%;font-size:min(9vw,5vh)}
+body.p49-clean .p49-mvp-row{justify-content:center;gap:1.6vh;max-width:100%}
+body.p49-clean .p49-mvp-k{font-size:min(4vw,2.4vh)}
+body.p49-clean .p49-mvp-row b{font-size:min(4vw,2vh)}
+body.p49-clean .p49-mvp :is(small,#p49-mvp-roof,.p49-mvp-skip){font-size:min(2.4vw,1.3vh);letter-spacing:.1em}
+body.p49-clean :is(#p49-mvp-round,#p49-mvp-own){font-size:min(3vw,1.6vh)}
 .p49-mvp-skip{position:absolute;right:18px;bottom:max(16px,env(safe-area-inset-bottom));font-size:10px;font-weight:800;letter-spacing:1.6px;color:#9aa3b2}
 @media (max-width:560px){.p49-mvp-row{gap:14px}.p49-mvp-row b{font-size:14px}}
 
-/* [F9] Clean-HUD-Promo-Modus: nur Fadenkreuz + Trefferbestätigung bleiben */
+/* [F9] Shorts / Clip Mode */
 .p49-clean-toast{
-  position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:90;pointer-events:none;transition:opacity .3s;
+  position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:9999;pointer-events:none;white-space:nowrap;
   padding:6px 12px;background:rgba(17,19,23,.9);border:1px solid #2a2f3a;border-left:3px solid #ff2424;color:#f5f7fa;font-size:10.5px;font-weight:900;letter-spacing:1.4px
 }
-.p49-clean-toast.fade{opacity:0}
-body.p49-clean #hud>*:not(#crosshair):not(#hitmark):not(#capture-frame):not(#capture-stamp){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
-body.p49-clean :is(#spec-hud,#p48-contract,#emote-active-bar){opacity:0!important;pointer-events:none!important}
+body.p49-clean #game-canvas{
+  inset:0 auto auto 50%;translate:-50% 0;width:56.25vh!important;height:100vh!important
+}
+body.p49-clean #hud>*:not(#capture-stamp):not(.clip-popup),
+body.p49-clean :is(#spec-hud,#p48-contract,#emote-active-bar,#medal-pop,#mastery-pop,#touch-ui,#ko-overlay,#wn-toast,#lx-toast,#capture-frame){display:none!important}
+body.p49-clean #capture-stamp small,body.p49-clean :is(#scope-vignette,#slow-fx,#fall-fx,#crow-blind-fx .cbf-tag){display:none!important}
+.clip-popup{
+  position:fixed;left:50%;top:32%;translate:-50% -50%;rotate:-3deg;opacity:0;pointer-events:none;
+  width:max-content;max-width:min(86vw,48vh);overflow-wrap:anywhere;text-align:center;padding:.3em .65em;
+  font:italic 1000 min(6vw,3.4vh)/1.1 system-ui,sans-serif;background:#101116ed;
+  border-left:.22em solid currentColor;box-shadow:.14em .14em #000;text-shadow:.08em .08em #000
+}
+#clip-action{top:43%;rotate:2deg;font-size:min(5vw,2.8vh)}
 
 
 /* =====================================================================

@@ -1,6 +1,20 @@
 // game.js — FLEXSTAX//07 · ELUSIVE. LETHAL. (Apex PBR, Prestige, Ballistik-Audio & Firebase 24/7 Lobbys)
 // Hinweis: localStorage-Schlüssel "neon2077_*" bleiben bewusst unverändert (Save-Kompatibilität).
-(() => {
+(function startGame() {
+  // Auch vor initScene werden bereits THREE-Objekte angelegt.
+  if (!window.THREE) {
+    loadScript(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'])
+      .then(() => {
+        if (!window.THREE) throw new Error('Three.js unavailable');
+        startGame();
+      })
+      .catch(e => {
+        console.error('[FLEXSTAX] Startup failed:', e);
+        document.getElementById('fx-splash')?.remove();
+        document.getElementById('engine-status').textContent = 'STARTUP ERROR — PLEASE RELOAD';
+      });
+    return;
+  }
   const $ = id => document.getElementById(id);
   const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mobileGraphics = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -1042,8 +1056,8 @@
       'chat.ph':'Message… (Enter = send, Esc = cancel)', 'chat.you':'YOU', 'chat.sys':'SYSTEM',
       'qc1':'TRAP AHEAD', 'qc2':'WALLRUN PUSH', 'qc3':'DROP BELOW', 'qc4':'GROUP UP', 'qc5':'NEED BACKUP', 'qc6':'HYPE! GOOD PLAY',
       'tip.onboard':'WALLRUN · BACK-DIVE · DROP FLOORS → EARN FANS & SPONSOR FLEX',
-      'hud.hint':'[SHIFT] BURST-SPRINT • [E] HOOK (AIM UP) / CROWS / HACK • [G/MMB] PING • [Q/6] SHIELD • [F] FLEX • [N] QUICK CHAT • [J/K] TRAP • [Y] HYPE • [F9] CLEAN HUD',
-      'hud.hintMetro':'[V] BARRICADE • [E] HOOK (AIM UP) / CROWS / HACK • [G/MMB] PING • [Q/6] SHIELD • [F] FLEX • [N] QUICK CHAT • [J/K] TRAP • [Y] HYPE • [F9] CLEAN HUD',
+      'hud.hint':'[SHIFT] BURST-SPRINT • [E] HOOK (AIM UP) / CROWS / HACK • [G/MMB] PING • [Q/6] SHIELD • [F] FLEX • [N] QUICK CHAT • [J/K] TRAP • [Y] HYPE • [F9] CLIP MODE',
+      'hud.hintMetro':'[V] BARRICADE • [E] HOOK (AIM UP) / CROWS / HACK • [G/MMB] PING • [Q/6] SHIELD • [F] FLEX • [N] QUICK CHAT • [J/K] TRAP • [Y] HYPE • [F9] CLIP MODE',
       'mode.vert':'6v6 VERTICAL (12)',
       'trap.laser':'LASER-WIRE', 'trap.mine':'PULSE-MINE', 'trap.eye':'PING-EYE',
       'tag.wallrun':'WALLRUN', 'tag.dive':'BACK-DIVE', 'tag.drop':'FLOOR-DROP', 'tag.trap':'TRAP-PLAY', 'tag.air':'MID-AIR',
@@ -1091,7 +1105,7 @@
       'kf.monster':'👁️ BACKROOMS MONSTER', 'kf.rocket':'🚀 iPAD ROCKET ⚡', 'kf.trap':'{killer} · {trap} ⚡ {victim}',
       'kc.by':'ELIMINATED BY', 'kc.selfKo':'SELF-KO', 'kc.selfBy':'SELF-INFLICTED', 'kc.selfExp':'WATCH YOUR BLAST', 'kc.selfFall':'WATCH YOUR STEP', 'kc.selfPen':'SELF-KO −25 FANS', 'cc.self1':'CLIP THAT', 'cc.self2':'SELF-KO LMAO', 'cc.self3':'HE DID IT TO HIMSELF 💀', 'kc.issue':'ISSUE {f} · KILL CARD', 'kc.gear':'SPONSOR FLEX', 'kc.head':'HEADSHOT', 'kc.elim':'ELIMINATION', 'kc.taunt':'FLEX TAUNT', 'kc.close':'CLOSE FLEX', 'kc.trap':'TRAP-PLAY',
       'mvp.kicker':'MVP // F07', 'mvp.roof':'PENTHOUSE ROOF', 'mvp.fans':'FANS EARNED', 'mvp.tier':'SPONSOR TIER', 'mvp.flex':'SIGNATURE FLEX', 'mvp.skip':'CLICK TO SKIP',
-      'clean.on':'CLEAN HUD · PROMO MODE · [F9] RESTORE', 'clean.off':'HUD RESTORED',
+      'clean.on':'CLIP MODE ON', 'clean.off':'CLIP MODE OFF',
       'pm.kicker':'MATCH REWARDS', 'pm.fansEarned':'FANS EARNED', 'pm.fans':'FANS', 'pm.cash':'CASH', 'pm.xp':'SEASON XP', 'pm.crowns':'CROWNS', 'pm.total':'TOTAL',
       'pm.next':'NEXT', 'pm.skip':'SKIP', 'pm.skipAll':'SKIP ALL', 'pm.reveal':'REVEAL REWARDS ({n})', 'pm.revealOne':'REVEAL REWARDS', 'pm.overview':'TO SUMMARY', 'pm.revealN':'NEXT ({n})',
       'pm.printer':'LOADOUT / 3D PRINTER', 'pm.pass':'CLAIM PASS', 'pm.drops':'SUPPLY DROPS',
@@ -1178,8 +1192,8 @@
       'chat.ph':'Nachricht… (Enter = senden, Esc = abbrechen)', 'chat.you':'DU', 'chat.sys':'SYSTEM',
       'qc1':'FALLE VORAUS', 'qc2':'WALLRUN-PUSH', 'qc3':'NACH UNTEN DROPPEN', 'qc4':'ZUSAMMENZIEHEN', 'qc5':'BRAUCHE BACKUP', 'qc6':'STARKER PLAY!',
       'tip.onboard':'WALLRUN · BACK-DIVE · EBENEN DROPPEN → FANS & SPONSOR-FLEX',
-      'hud.hint':'[SHIFT] BURST-SPRINT • [E] HOOK (NACH OBEN ZIELEN) / KRÄHEN / HACK • [G/MMB] PING • [Q/6] SCHILD • [F] FLEX • [N] QUICK-CHAT • [J/K] FALLE • [Y] HYPE • [F9] CLEAN HUD',
-      'hud.hintMetro':'[V] BARRIKADE • [E] HOOK (NACH OBEN ZIELEN) / KRÄHEN / HACK • [G/MMB] PING • [Q/6] SCHILD • [F] FLEX • [N] QUICK-CHAT • [J/K] FALLE • [Y] HYPE • [F9] CLEAN HUD',
+      'hud.hint':'[SHIFT] BURST-SPRINT • [E] HOOK (NACH OBEN ZIELEN) / KRÄHEN / HACK • [G/MMB] PING • [Q/6] SCHILD • [F] FLEX • [N] QUICK-CHAT • [J/K] FALLE • [Y] HYPE • [F9] CLIP MODE',
+      'hud.hintMetro':'[V] BARRIKADE • [E] HOOK (NACH OBEN ZIELEN) / KRÄHEN / HACK • [G/MMB] PING • [Q/6] SCHILD • [F] FLEX • [N] QUICK-CHAT • [J/K] FALLE • [Y] HYPE • [F9] CLIP MODE',
       'mode.vert':'6v6 VERTIKAL (12)',
       'trap.laser':'LASER-WIRE', 'trap.mine':'PULSE-MINE', 'trap.eye':'PING-EYE',
       'tag.wallrun':'WALLRUN', 'tag.dive':'BACK-DIVE', 'tag.drop':'FLOOR-DROP', 'tag.trap':'TRAP-PLAY', 'tag.air':'MID-AIR',
@@ -1227,7 +1241,7 @@
       'kf.monster':'👁️ BACKROOMS-MONSTER', 'kf.rocket':'🚀 iPAD-RAKETE ⚡', 'kf.trap':'{killer} · {trap} ⚡ {victim}',
       'kc.by':'ELIMINIERT VON', 'kc.selfKo':'EIGENTOR', 'kc.selfBy':'SELBST VERURSACHT', 'kc.selfExp':'EIGENE FALLE', 'kc.selfFall':'ZU TIEF GEFALLEN', 'kc.selfPen':'EIGENTOR −25 FANS', 'cc.self1':'CLIP DAS', 'cc.self2':'EIGENTOR LOL', 'cc.self3':'DAS HAT ER SICH SELBST ANGETAN 💀', 'kc.issue':'AUSGABE {f} · KILL-CARD', 'kc.gear':'SPONSOR-FLEX', 'kc.head':'HEADSHOT', 'kc.elim':'ELIMINIERUNG', 'kc.taunt':'FLEX TAUNT', 'kc.close':'CLOSE FLEX', 'kc.trap':'TRAP-PLAY',
       'mvp.kicker':'MVP // F07', 'mvp.roof':'PENTHOUSE-DACH', 'mvp.fans':'FANS VERDIENT', 'mvp.tier':'SPONSOR-STUFE', 'mvp.flex':'SIGNATURE-FLEX', 'mvp.skip':'KLICKEN ZUM ÜBERSPRINGEN',
-      'clean.on':'CLEAN HUD · PROMO-MODUS · [F9] ZURÜCK', 'clean.off':'HUD WIEDERHERGESTELLT',
+      'clean.on':'CLIP MODE ON', 'clean.off':'CLIP MODE OFF',
       'pm.kicker':'MATCH-BELOHNUNGEN', 'pm.fansEarned':'FANS VERDIENT', 'pm.fans':'FANS', 'pm.cash':'CASH', 'pm.xp':'SEASON-XP', 'pm.crowns':'KRONEN', 'pm.total':'GESAMT',
       'pm.next':'WEITER', 'pm.skip':'ÜBERSPRINGEN', 'pm.skipAll':'ALLE ÜBERSPRINGEN', 'pm.reveal':'BELOHNUNGEN ENTHÜLLEN ({n})', 'pm.revealOne':'BELOHNUNGEN ENTHÜLLEN', 'pm.overview':'ZUR ÜBERSICHT', 'pm.revealN':'WEITER ({n})',
       'pm.printer':'LOADOUT / 3D-DRUCKER', 'pm.pass':'PASS ABHOLEN', 'pm.drops':'DROPS',
@@ -6691,10 +6705,8 @@
     src.addEventListener('ended', () => remoteVoices.delete(voice), { once: true });
   }
   function botShot(b, from, to, col) {
-    let weaponId;
-    if (gulagMode) weaponId = gulagState.roundWeap === 'pistol' ? BACKUP_PISTOL : gulagState.roundWeap;
-    else if (battleRoyaleMode) weaponId = (BOT_GUNS[b.gunKey] || BOT_GUNS.pistol).weaponId;
-    else weaponId = b.botRole === 'sniper' ? 2 : (b.botRole === 'rusher' ? 1 : 0);
+    const weaponId = actorWeapon(b);
+    snapshotShotWeapon(b);
     const variant = trickOn() ? 'bolt' : '';
     spatialShot(from, weaponId, false, variant);
     if (isOnline && window.NeonNet && isOnlineRoomHost()) {
@@ -8915,29 +8927,75 @@
     if (metro) return { x: x < 0 ? -10 : 10, y: METRO_PLATFORM + 1.7, z: z < 0 ? -33 : 33 };
     return { x, y: findFloorYAt(x, 1.2, z) + 1.7, z };
   }
-  // BR: alle Start-Plätze auf der untersten Ebene, möglichst weit verteilt (deterministisch -> online gleich)
+  const MIN_BR_SPAWN_DIST = 24; // Meter in der XZ-Ebene, auch über Stockwerke hinweg
   function p56BrSpawns() {
-    if (p56.brFor === brState.spawns && p56.br.length) return p56.br;
-    const pool = brState.spawns.filter(s => s.floor === 0).map(s => ({ x: s.x, z: s.z }));
-    if (brState.settleSpot) for (let x = -BR_HALF + 8; x <= BR_HALF - 8; x += 13) for (let z = -BR_HALF + 8; z <= BR_HALF - 8; z += 13) { const s = brState.settleSpot(0, x, z, .9); if (s) pool.push(s); }
-    const out = pool.length ? [pool.shift()] : [];
-    while (out.length < 40 && pool.length) {
-      let best = 0, bd = -1;
-      pool.forEach((p, i) => { const d = out.reduce((m, o) => Math.min(m, Math.hypot(o.x - p.x, o.z - p.z)), 1e9); if (d > bd) { bd = d; best = i; } });
-      if (bd < 2) break;
-      out.push(pool.splice(best, 1)[0]);
+    if (p56.brFor === brState.spawns) return p56.br;
+    const pool = [], out = [];
+    const add = (floor, x, z, anchor = false) => {
+      const y = BR_FLOOR_Y[floor] + 1.7;
+      if (!isPosInBrSafeZone(x, y, z, .9)) return;
+      if (brState.spotFree(floor, x, z, .9)) pool.push({ x, y, z, floor, anchor, nearest: Infinity });
+    };
+    // 36 gleichmäßig verteilte Säulen lassen vier Ausweichplätze frei.
+    const edge = BR_HALF - 5;
+    for (let f = 0; f < BR_FLOOR_CNT; f++)
+      for (let i = 0; i < 36; i++)
+        add(f, edge * (2 * (i % 6) / 5 - 1), edge * (2 * Math.floor(i / 6) / 5 - 1), true);
+    for (const p of brState.spawns) add(p.floor, p.x, p.z);
+    for (let f = 0; f < BR_FLOOR_CNT; f++) {
+      for (let x = -BR_HALF + 4; x < BR_HALF; x += 9)
+        for (let z = -BR_HALF + 4; z < BR_HALF; z += 9) add(f, x, z);
+    }
+    // Pro Slot die gewünschte Etage bevorzugen. Bei Platzmangel gewinnt
+    // der global größte Mindestabstand, niemals ein belegter Punkt.
+    for (let slot = 0; slot < 32 && pool.length; slot++) {
+      const floor = (slot + brState.spawnSeed) % BR_FLOOR_CNT;
+      let best = null, preferred = null, anchor = null;
+      for (const p of pool) {
+        if (!best || p.nearest > best.nearest) best = p;
+        if (p.nearest < MIN_BR_SPAWN_DIST) continue;
+        if (p.anchor && (!anchor || (p.floor === floor && anchor.floor !== floor) ||
+            (p.floor === anchor.floor && p.nearest > anchor.nearest))) anchor = p;
+        if (p.floor === floor && (!preferred || p.nearest > preferred.nearest)) preferred = p;
+      }
+      let pick = anchor || preferred || best;
+      if (pick.nearest < 1.8) {
+        // Bei sehr kleiner Restfläche sind getrennte Stockwerke noch sicher.
+        pick = pool.find(p => out.every(o => o.floor !== p.floor || Math.hypot(o.x - p.x, o.z - p.z) >= 1.8));
+        if (!pick) break;
+      }
+      const { x, y, z, floor: level } = pick;
+      out.push({ x, y, z, floor: level });
+      for (const p of pool) p.nearest = Math.min(p.nearest, Math.hypot(x - p.x, z - p.z));
     }
     p56.brFor = brState.spawns;
-    p56.br = out.map(s => ({ x: s.x, y: BR_FLOOR_Y[0] + 1.7, z: s.z, floor: 0 }));
-    return p56.br;
+    return p56.br = out;
   }
   function p56Remaining() {
     return p56.deployAt ? Math.max(0, (p56.deployAt - plNow()) / 1000) : p56.t;
   }
+  const DUEL_START_LOCK_SEC = 3;
+  function currentDuel() { return gulagMode ? gulagState : p56.arenaDuel; }
+  function duelLocked() {
+    if (!running || PL.on) return false;
+    const g = currentDuel();
+    return !!g && (g.phase !== 'live' || !!g.pendingRound);
+  }
   function p56Locked() {
-    return running && (p56Remaining() > 0 || (gulagMode && (gulagState.phase === 'countdown' || !!gulagState.pendingRound)));
+    return running && (p56Remaining() > 0 || duelLocked());
   }
   function p56Start() { // 1v1 nutzt den Runden-Countdown; FLOW LAB und laufende Online-Server ohne Countdown
+    const single = !PL.on && !gulagMode && !battleRoyaleMode && !flowLabMode && !bossMode &&
+      (wagerMode ? wagerConfig.teamSize === 1 : isOnline ? PL.meta?.teamSize === 1 :
+        Object.keys(actors).length === 1 && !!actors.b_e_0);
+    p56.arenaDuel = single ? { round: 1, phase: 'ready_wait', phaseT: DUEL_START_LOCK_SEC, startAt: 0 } : null;
+    if (single) {
+      resetDuelInputs();
+      p61MeleeReset(); p61M.cd = me.fireCD = 0;
+      p56.t = p56.deployAt = p56.sec = p56.goT = 0;
+      p56.deploy = false;
+      return;
+    }
     const onlineBr = isOnline && (battleRoyaleMode || inSquad()) && !PL.on;
     p56.deployAt = onlineBr ? (PL.meta?.deployAt || 0) : 0;
     p56.t = onlineBr ? 0 : (!PL.on && !flowLabMode && !gulagMode && (!isOnline || PL.deploy) ? 3 : 0);
@@ -8948,11 +9006,12 @@
   function p56Tick(dt) {
     let el = $('p56-count');
     if (!running) { p56.deployAt = 0; p56.t = 0; p56.sec = 0; p56.goT = 0; if (el) el.className = 'hidden'; return; }
-    const gul = gulagMode && gulagState.phase === 'countdown';
+    const duel = currentDuel();
+    const counting = duel?.phase === 'countdown';
     if (p56.deployAt) { p56.t = p56Remaining(); if (!p56.t) p56.deployAt = 0; }
     else if (p56.t > 0) p56.t = Math.max(0, p56.t - dt);
-    else if (!gul && me.spawnSafeT > 0) me.spawnSafeT -= dt;
-    const left = gul ? Math.max(0, gulagState.phaseT) : p56.t;
+    else if (!counting && me.spawnSafeT > 0) me.spawnSafeT -= dt;
+    const left = counting ? Math.max(0, duel.phaseT) : p56.t;
     const sec = left > 0 ? Math.min(3, Math.ceil(left)) : 0;
     if (sec !== p56.sec) {
       if (sec > 0) p54Play('tick', { fx: true, rate: 1 + (3 - sec) * .12 });
@@ -8964,8 +9023,9 @@
       if (!show) return;
       el = document.createElement('div'); el.id = 'p56-count'; el.innerHTML = '<small></small><b></b>'; document.body.appendChild(el);
     }
-    const key = show ? (sec ? String(sec) : 'go') + settings.lang : '';
+    const key = show ? (sec ? String(sec) : 'go') + settings.lang + !!duel : '';
     if (el.dataset.k === key && (el.className === 'hidden') === !show) return;
+    el.dataset.duel = String(!!duel);
     el.dataset.k = key; el.className = show ? (sec ? '' : 'go') : 'hidden';
     if (!show) return;
     el.firstChild.textContent = sec ? p55L('MATCH LIVE IN', 'RUNDE STARTET IN') : '';
@@ -10504,7 +10564,8 @@
       return;
     }
     if (jp(9) && running) { if(!$('set-screen').classList.contains('hidden')) $('close-set-btn').click(); else p61PauseOpen('pad'); } // Phase 61: START = Pause-Menü
-    if (!running ||!$('set-screen').classList.contains('hidden')) { gpState.lx=gpState.ly=0; gpState.firing=gpState.ads=gpState.sprintBtn=false; for(let i=0;i<18;i++) if(i!==9) gpState.prevBtns[i]=b(i); return; }
+    if (duelLocked()) gpState.waitRelease = b(7);
+    if (!running || duelLocked() || !$('set-screen').classList.contains('hidden')) { gpState.lx=gpState.ly=0; gpState.firing=gpState.ads=gpState.sprintBtn=false; for(let i=0;i<18;i++) if(i!==9) gpState.prevBtns[i]=b(i); return; }
     if (spec.on) { // Phase 44: LB/RB = wechseln, B/Kreis = verlassen (kurz gesperrt gegen versehentliches Drücken beim K.O.)
       gpState.lx = gpState.ly = 0; gpState.firing = gpState.ads = gpState.sprintBtn = false;
       if (jp(4)) cycleSpec(-1);
@@ -10514,7 +10575,8 @@
       return;
     }
     gpState.lx=Math.max(-1,Math.min(1,lx*settings.moveSens)); gpState.ly=Math.max(-1,Math.min(1,ly*settings.moveSens));
-    gpState.firing=b(7); gpState.ads=b(6);
+    if (!b(7)) gpState.waitRelease = false;
+    gpState.firing=!gpState.waitRelease && b(7); gpState.ads=b(6);
     if (jp(10)) gpState.sprintToggle = !gpState.sprintToggle;
     if (gpState.ly >= -0.35 || gpState.firing || gpState.ads) gpState.sprintToggle = false;
     gpState.sprintBtn = b(10) || gpState.sprintToggle;
@@ -13077,12 +13139,10 @@
     if (threeReady && firebaseReady) { $('engine-status').style.color='#7ee787'; $('engine-status').textContent='COMIC CEL-SHADING + 24/7 FIREBASE: ONLINE ✓'; }
     else if (threeReady) $('engine-status').textContent=p55L('COMIC CEL-SHADING READY • Connecting to Firebase...', 'COMIC CEL-SHADING BEREIT • Verbinde Firebase...');
   }
-  // v0.3: Three.js r128 liegt lokal bei (index.html lädt es vor game.js); CDN nur als Notfall
-  (window.THREE ? Promise.resolve() : loadScript([
-    'assets/vendor/three.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
-  ])).then(()=>{
+  function startScene() {
     threeReady=true; initScene(); updateEngineStatus();
+    lastT = performance.now();
+    requestAnimationFrame(loop);
     const splash = $('fx-splash');
     if (splash) requestAnimationFrame(() => {
       if (!splash.isConnected) return;
@@ -13104,12 +13164,13 @@
       'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
       'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'
     ]).catch(()=>{});
-  }).catch(e=>{ // v0.33d: Fehler beim Szenenaufbau nie mehr verschlucken (vorher: schwarzes Menü ohne Meldung)
+  }
+  function reportSceneError(e) {
     $('fx-splash')?.remove();
     console.error('[FLEXSTAX] 3D init failed:', e);
     $('engine-status').style.color='#ff0055'; $('engine-status').textContent=p55L('3D ENGINE ERROR (CHECK WIFI)', '3D-ENGINE FEHLER (WLAN PRÜFEN)');
     glNotice('3D could not start: ' + (e && e.message || e) + '. Check that hardware acceleration is on, then reload.');
-  });
+  }
 
   if (window.NeonNet) {
     // A slow first WebGL frame can delay the SDK task. Keep listening even after
@@ -14429,7 +14490,7 @@
   let highlight = { active:false, t:0, dur:4.6, framePos:0, climaxDone:false, camPos:null, focusPos:null, group:null, rigs:{}, grappleBeam:null, boomMesh:null, chatTimer:0, chatIdx:0, chatPool:[], peakViewers:42000 };
   let isOnline=false, bossMode=false, flowLabMode=false, flowLabJumping=true, gulagMode=false, lastMatchWasGulag=false, sectorCode='', roomTitle='', currentMap='cyber', score={blue:0,red:0}, WIN_SCORE=15, onlineBotCount=0;
   let gulagState = {
-    round:1, phase:'countdown', phaseT:3.0, roundT:0, swapped:false, roundWeap:'pistol', pistolAmmo:12,
+    round:1, phase:'ready_wait', phaseT:DUEL_START_LOCK_SEC, startAt:0, roundT:0, swapped:false, roundWeap:'pistol', pistolAmmo:12,
     stimLeft:1, stimActiveT:0, stimSoundAccum:0,
     diff:'standard', regenT:0, regenOn:false, loudNoise:false, // Phase 36: Bot-Schwierigkeit, Auto-Heilung, lautes Geräusch (Schuss/Stim)
     flagActive:false, flagProg:0, flagMax:3.0, flagTeam:'', contested:false, lastSecBeep:4,
@@ -14544,7 +14605,7 @@
     if (mult >= 3) CROWD.swell('pop');
     trickCombo.cashInT = EDGE_BADGE_DUR;
     renderTrickComboUI(false, true);
-    if (confirmedKill) showCaptureStamp(trickCombo.types, mult, fansGained);
+    if (confirmedKill) { clipFinisher(); showCaptureStamp(trickCombo.types, mult, fansGained); }
     trickCombo.chain = []; trickCombo.types = []; trickCombo.pts = 0; trickCombo.timer = 0;
   }
   function pushTrickCombo(type, label, pts) {
@@ -14709,6 +14770,7 @@
     if (!(meta && meta.isCrow)) p49OnMyKill(meta); // Phase 49: Lethal-Hitstop, Taunt-Fenster, CLOSE FLEX
     if (!(meta && meta.isCrow)) p53OnMyKill(meta, styleTag); // Phase 53: Cash-Burst & Style-Bonus (Money Flexer)
     matchKills++;
+    if (styleTag || meta?.isBoomFinish || meta?.isBioFinish || meta?.isTrapKill || meta?.fin) board.style++;
     matchFame = Math.min(999, matchFame + 25 * voxMul());
     if (!(meta && meta.isCrow)) voxOnKill(meta); // v0.31
     const opk = getMyOutfitPerk();
@@ -17823,7 +17885,7 @@
     // Ausgeloggte Spieler sofort entfernen (Online-Bots dabei NICHT löschen!)
     Object.keys(actors).forEach(pid => {
       if (actors[pid] && (actors[pid].isOnlineBot || actors[pid].isRemoteOnlineBot)) return;
-      if (!aliveMap[pid]) { disposeObject3D(actors[pid].mesh); scene.remove(actors[pid].mesh); delete actors[pid]; }
+      if (!aliveMap[pid]) { rememberMvp(actors[pid]); disposeObject3D(actors[pid].mesh); scene.remove(actors[pid].mesh); delete actors[pid]; }
     });
     Object.entries(aliveMap).forEach(([pid, p]) => {
       if (pid === me.id || !p) return;
@@ -17849,6 +17911,7 @@
         scene.add(a.mesh);
       }
       a.name = p.name || a.name;
+      if (!onlineMatchId || p.statsMatch === onlineMatchId) receiveWeapon(a, p);
       a.squadId = inSquad() ? 'sq_party' : '';
       a.atag = p57CleanTag(p.atag); a.av = p60Id(p.av); // Phase 57/60
       // Der value-Listener liefert bei jedem Update auch alle unveränderten Mitspieler.
@@ -17874,6 +17937,7 @@
       if (typeof p.hp === 'number') { if (p.hp < a.hp) rnFlinch(a.mesh); a.hp = p.hp; }
       a.brRe = !!p.brRe; // Phase 35: wartet gerade auf die ZWEITE CHANCE -> zählt weiter als lebend
       if (typeof p.maxHp === 'number') a.maxHp = p.maxHp;
+      if (currentDuel()) a.duel = p.duel;
       a.gRegen = !!p.gRegen; // Phase 36: Gegner heilt sich gerade im Online-Gulag
       a.sliding = !!p.sliding;
       a.backDive = !!p.backDive;
@@ -18090,6 +18154,26 @@
     if (ev.t === 'explode' || ev.t === 'dism') {
       if (!ev.hitId || confirmedKills.get(ev.hitId) !== ev.from) return;
     }
+    if (ev.t === 'botFinalStats') {
+      if (!running || ev.from !== onlineHostId() || !ev.stats) return;
+      const bot = actors[ev.botId];
+      if (bot?.isRemoteOnlineBot) {
+        bot.finalStats = ev.stats;
+        receiveWeapon(bot, ev);
+      } else {
+        const row = mvpRoster.get(ev.botId);
+        if (row?.bot) {
+          Object.assign(row, mvpCounts(ev.stats));
+          if (Number.isInteger(ev.weap) && HAND_OFFSETS[ev.weap]) row.weapon = ev.weap;
+        }
+      }
+      return;
+    }
+    if (ev.t === 'weaponSwap') {
+      const actor = actors[ev.actorId];
+      if (running && actor && (actor.isRemoteOnlineBot ? ev.from === onlineHostId() : ev.from === actor.id)) receiveWeapon(actor, ev);
+      return;
+    }
     if (ev.t === 'cmap') { cmapOnNet(ev); return; } // v0.18: COMMUNITY MAPS
     if (ev.t === 'chat') { onRemoteChat(ev); return; } // Phase 46: Quick-/Live-Chat
     if (ev.t === 'p47') { p47OnNet(ev); return; } // Phase 47: Fallen, Pool, Hype, Ping-Eye
@@ -18255,10 +18339,6 @@
         const rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
         SFX.gulagStim(dist, (dx * rx + dz * rz) / dist);
         showWarn(p55L('💉 ENEMY USING MED-STIM – PUSH NOW!', '💉 GEGNER NUTZT MED-STIM – PUSH JETZT!'), 1.8);
-      }
-    } else if (ev.t === 'gulagRound') {
-      if (running && gulagMode && !isOnlineRoomHost()) {
-        startGulagRound(ev.round || 1, ev.weap || 'pistol', false);
       }
     } else if (ev.t === 'gulagRoundEnd') {
       if (running && gulagMode) {
@@ -18968,12 +19048,14 @@
     gone.forEach(id => {
       const g = actors[id];
       if (battleRoyaleMode) {
-        botDown(g);
+        if (g.finalStats) g.stats = g.finalStats;
+        else botDown(g);
         board.fallen.set(id,{ id, name:g.name, team:g.team, isBot:true, brDead:true, hp:0, stats:g.stats });
       }
       if (battleRoyaleMode && gone.length <= 4 && brState.groundLoot.length < 360) {
         spawnBrDropAt(g.x, findFloorYAt(g.x, g.y - 1.7, g.z), g.z, BOT_GUNS[g.gunKey] && BOT_GUNS[g.gunKey].tier > 0 ? makeBrItem(g.gunKey) : rollBrLootItem(Math.random() < 0.45));
       }
+      rememberMvp(g);
       disposeObject3D(g.mesh);
       scene.remove(g.mesh);
       delete actors[id];
@@ -18983,10 +19065,10 @@
       let a = actors[bid];
       const team = p.team || 'red', outfit = p.outfit || 'runner';
       if (!a) {
-        const mesh = makeActorRig(team, outfit, 'none', p49BotDrip(p.name || 'BOT')); // Phase 49: gleicher Name -> gleiche Gear auf allen Clients
+        const mesh = makeActorRig(team, outfit, p.prestige || 'none', p49BotDrip(p.name || 'BOT')); // Phase 49: gleicher Name -> gleiche Gear auf allen Clients
         scene.add(mesh);
         a = actors[bid] = {
-          id: bid, name: p.name || 'BOT', team, outfit, prestige: 'none',
+          id: bid, name: p.name || 'BOT', team, outfit, prestige: p.prestige || 'none',
           x: p.x || 0, y: p.y || 1.7, z: p.z || 0, tx: p.x || 0, ty: p.y || 1.7, tz: p.z || 0,
           nvx: 0, nvz: 0, lastNetT: performance.now(), animSpd: 0,
           yaw: p.yaw || 0, tyaw: p.yaw || 0, hp: p.hp ?? 65, maxHp: p.maxHp || 65, ap: p.ap ?? 28, maxAp: p.maxAp || 28,
@@ -19020,6 +19102,7 @@
       a.crouching = !!p.cr;
       if (typeof p.k === 'number') a.brKills = p.k;
       if (p.stats) a.stats = p.stats;
+      receiveWeapon(a, p);
       if (p.gun) a.gunKey = p.gun;
       a.mesh.visible = a.hp > 0;
     });
@@ -19032,6 +19115,8 @@
       const b = actors[bid];
       if (!b || !b.isOnlineBot || (battleRoyaleMode && (b.brDead || b.hp <= 0))) continue;
       botsSnap[b.id] = { x:+b.x.toFixed(2), y:+b.y.toFixed(2), z:+b.z.toFixed(2), yaw:+b.yaw.toFixed(2), hp:Math.max(0,Math.round(b.hp)), maxHp:b.maxHp, ap:Math.max(0,Math.round(b.ap||0)), maxAp:b.maxAp||28, team:b.team, outfit:b.outfit, name:b.name, struggleType:b.struggleType||'' };
+      botsSnap[b.id].prestige = b.prestige || b.mesh?.userData?.prestigeId || 'none';
+      botsSnap[b.id].weap = actorWeapon(b); botsSnap[b.id].swap = b.held?.seq || 0;
       botsSnap[b.id].stats = b.stats || blankStats();
       if (inSquad()) Object.assign(botsSnap[b.id], { squadId:b.squadId, respawnT:b.respawnT || 0 });
       if (battleRoyaleMode) Object.assign(botsSnap[b.id], { hp: Math.max(1, Math.round(b.hp)), cr: !!b.crouching, k: b.brKills || 0, gun: b.gunKey || 'pistol' });
@@ -19602,7 +19687,30 @@
 
   // ---------- 3) Waffe in der Hand des Runners (Lobby, Loadout, 3rd-Person) ----------
   // [Slot, Form, Maße..., x, y, z, Neigung]: b = Gehäuse, g = Griff, m = Metall, a = Akzent · Griff liegt immer bei z -.08
+  const WEAPON_SWITCH_ANIM_SEC = .32;
+  // Grip centre in weapon coordinates, rotation (radians), uniform scale.
+  // Rotate around the grip, keeping the pivot inside rnBuildHand's palm.
+  const HAND_OFFSETS = [
+    [[0,-.09,-.08], [0,0,0], 1], // Pulse
+    [[0,-.095,-.08], [0,0,0], 1], // Firework
+    [[0,-.095,-.08], [0,0,0], 1], // Railgun
+    [[0,-.04,-.10], [0,0,0], 1], // Boomerang
+    [[0,-.09,-.08], [0,0,0], 1], // Bio
+    [[0,-.09,-.08], [0,0,0], 1], // Heal
+    [[0,-.08,-.06], [0,0,0], 1], // Holo
+    [[0,-.08,-.06], [0,0,0], 1], // Aegis
+    [[0,-.09,-.06], [0,0,0], 1], // Kinetic
+    [[0,-.09,-.06], [0,0,0], 1], // Burst
+    [[0,-.08,-.08], [0,0,0], 1], // Needles
+    [[0,-.02,-.02], [.22,0,0], 1], // Blade
+    [[0,-.09,-.08], [0,0,0], 1], // Backup
+    [[0,-.09,-.08], [0,0,0], .95] // Shredder
+  ];
   var WM_RIG = {
+    5: [['g',0,.05,.13,.06,0,-.09,-.08],['b',0,.09,.1,.32,0,0,-.14],['a',1,.04,.16,0,0,-.37],['m',1,.055,.04,0,0,-.46]],
+    6: [['g',0,.05,.15,.06,0,-.08,-.06],['m',0,.25,.32,.04,0,0,-.16],['a',0,.27,.04,.05,0,0,-.16]],
+    7: [['g',0,.05,.15,.06,0,-.08,-.06],['b',0,.36,.48,.05,0,0,-.18],['a',0,.38,.025,.06,0,.19,-.18],['a',0,.38,.025,.06,0,-.19,-.18]],
+    13: [['g',0,.05,.14,.07,0,-.09,-.08],['b',1,.105,.32,0,0,-.15],['a',1,.09,.05,0,0,-.34],['m',1,.035,.43,-.04,.02,-.56],['m',1,.035,.43,.04,.02,-.56],['m',1,.035,.43,0,-.05,-.56]],
     0: [['b', 0, .07, .095, .34, 0, 0, -.13], ['g', 0, .062, .058, .2, 0, .012, -.36], ['b', 0, .05, .03, .15, 0, .05, -.32], ['m', 1, .015, .17, 0, .012, -.52], ['a', 0, .074, .01, .34, 0, .024, -.16], ['g', 0, .048, .11, .06, 0, -.09, -.08, .2], ['g', 0, .04, .15, .05, 0, -.11, -.23], ['g', 0, .045, .075, .12, 0, -.012, .09]],
     1: [['b', 0, .09, .1, .36, 0, 0, -.12], ['m', 1, .02, .4, -.024, .02, -.46], ['m', 1, .02, .4, .024, .02, -.46], ['g', 0, .096, .055, .2, 0, -.03, -.4], ['a', 0, .1, .012, .03, 0, -.03, -.44], ['a', 0, .1, .012, .03, 0, -.03, -.36], ['g', 0, .05, .12, .065, 0, -.095, -.08, .25], ['b', 0, .055, .09, .18, 0, -.02, .13]],
     2: [['b', 0, .075, .1, .34, 0, 0, -.08], ['g', 0, .046, .024, .48, 0, .05, -.46], ['g', 0, .046, .024, .48, 0, -.026, -.46], ['a', 1, .012, .42, 0, .012, -.46], ['m', 0, .05, .098, .03, 0, .012, -.68], ['g', 0, .05, .11, .065, 0, -.095, -.08, .2], ['a', 0, .04, .1, .06, 0, -.09, -.19], ['m', 1, .026, .16, 0, .09, -.1], ['b', 0, .05, .085, .15, 0, -.012, .13]],
@@ -19622,9 +19730,10 @@
     return (wm.mats[key] = { id: key, body: sk.elite && !mt ? p52Solid(sk.solid, sk.rough, sk.metal) : keep(new THREE.MeshStandardMaterial({ map: tx || skinTex.carbon, roughness: .4, metalness: .45, envMap: wmEnv(), envMapIntensity: 1.2 })), grip: G.grip, metal: G.metal, accent: acc });
   }
   function wmDress(rig, i, id) { // tauscht nur den Inhalt von gunMesh: alle Posen & Sichtbarkeits-Regeln bleiben
-    const gm = rig && rig.userData && rig.userData.armR && rig.userData.armR.userData.gunMesh; if (!gm || !wm || WM_GUNS.indexOf(i) < 0) return null;
+    const gm = rig && rig.userData && rig.userData.armR && rig.userData.armR.userData.gunMesh; if (!gm || !wm || !Number.isInteger(i) || !HAND_OFFSETS[i]) return null;
     const M = wmRigMats(i, id), key = i + '|' + M.id; if (gm.userData.wmKey === key) return gm;
     gm.userData.wmKey = key;
+    poseWeapon(gm, i, Infinity);
     for (let k = gm.children.length - 1; k >= 0; k--) { const c = gm.children[k]; gm.remove(c); if (c.isSprite) c.material.dispose(); }
     if (i === 3) {
       const nat = id === 'graphite', R = bmGet(), w = bmWing(nat ? R.carbon : M.body, nat ? R.red : M.accent, M.accent, M.accent); w.scale.setScalar(.85); w.position.set(0, -.04, -.1); w.rotation.set(0, 0, Math.PI / 2); gm.add(w);
@@ -19637,6 +19746,63 @@
     });
     const gl = makeGlowSprite(0xf5f7fa, .2, 0); gl.visible = false; gm.add(gl); gm.userData.wmGlint = gl;
     return gm;
+  }
+  function poseWeapon(gm, id, age) {
+    const [grip, rot, size] = HAND_OFFSETS[id];
+    const dip = age >= 0 && age < WEAPON_SWITCH_ANIM_SEC ? Math.sin(Math.PI * age / WEAPON_SWITCH_ANIM_SEC) : 0;
+    gm.rotation.set(rot[0] - Math.PI / 2 - dip * .72, rot[1], rot[2] + dip * .3);
+    gm.scale.setScalar(size);
+    gm.position.fromArray(grip).multiplyScalar(-size).applyQuaternion(gm.quaternion);
+    gm.position.y -= .27;
+    gm.position.z -= .01;
+    const flash = gm.userData.wmGlint;
+    if (flash) {
+      flash.visible = dip > 0;
+      flash.position.set(0,.04,-.18);
+      flash.material.opacity = dip * .85;
+    }
+  }
+  function actorWeapon(a) {
+    if (a.held && (brWinner !== null || finalSlow.pendingEnd || (a.isGulagBot && !gulagMode))) return a.held.id;
+    if (a === me) return isPistolActive() ? 12 : me.weap;
+    if (a.isBot && !a.isRemoteOnlineBot) {
+      if (gulagMode) return gulagState.roundWeap === 'pistol' ? 12 : gulagState.roundWeap;
+      if (battleRoyaleMode) return (BOT_GUNS[a.gunKey] || BOT_GUNS.pistol).weaponId;
+      return a.botRole === 'sniper' ? 2 : a.botRole === 'rusher' ? 1 : 0;
+    }
+    return a.weap ?? 0;
+  }
+  function receiveWeapon(a, p) {
+    if (!Number.isInteger(p.weap) || !HAND_OFFSETS[p.weap]) return;
+    const seq = Number.isSafeInteger(p.swap) ? p.swap : 0;
+    if (a.netSwap > seq && (a.isRemoteOnlineBot || p.statsMatch === onlineMatchId || p.t === 'weaponSwap')) return;
+    a.weap = p.weap;
+    a.netSwap = seq;
+  }
+  function dressAt(rig, id, age, finish = 'graphite') {
+    const gm = wmDress(rig, id, finish);
+    if (gm) poseWeapon(gm, id, age);
+  }
+  let weaponTime = 0;
+  function tickWeapon(a) {
+    const id = actorWeapon(a);
+    if (!HAND_OFFSETS[id]) return false;
+    const prev = a.held;
+    const changed = prev && (prev.id !== id || prev.net !== a.netSwap);
+    if (changed && isOnline && window.NeonNet && (a === me || (a.isOnlineBot && !a.isRemoteOnlineBot && isOnlineRoomHost()))) {
+      window.NeonNet.sendEvent({ t:'weaponSwap', matchId:onlineMatchId || null, actorId:a.id, weap:id, swap:prev.seq + 1 });
+    }
+    const rig = a === me ? playerRig : a.mesh;
+    if (!prev || changed || prev.rig !== rig) {
+      a.held = { id, rig, net:a.netSwap, seq:Math.max(a.netSwap || 0, (prev?.seq || 0) + (changed ? 1 : 0)),
+        at:changed ? weaponTime : prev?.at ?? -10, finish:a === me ? wmFinId(id) : 'graphite' };
+    }
+    if (rig && (!prev || prev !== a.held || a.held.moving)) {
+      const age = weaponTime - a.held.at;
+      dressAt(rig, id, age, a.held.finish);
+      a.held.moving = age < WEAPON_SWITCH_ANIM_SEC;
+    }
+    return !!changed;
   }
   function wmLobbyWeap() { const gs = $('gun-screen'); return gs && !gs.classList.contains('hidden') ? gunPreviewIdx : getLoadoutSlots()[0]; }
   function wmLobbyTick(now) { // Lobby-Runner trägt immer die echte Waffe; Lichtkante wandert nach einem Wechsel einmal über den Lauf
@@ -23448,7 +23614,7 @@
     renderer.setSize(innerWidth, innerHeight); glGuard();
     configureOutput(renderer);
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setPixelRatio(glRatio()); renderer.setSize(innerWidth, innerHeight); });
+    addEventListener('resize', resizeGameView);
     // Phase 20: Gerichtetes Rim-Lighting direkt auf First-Person-Waffen & Händen
     fpRimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85);
     fpRimLight.position.set(-1.4, 1.6, 0.6);
@@ -23475,7 +23641,6 @@
     } catch (e) {}
     try { p61Prewarm(); } catch (e) {} // Phase 61: Faust-Viewmodel + Funken-Pool vorkompilieren (kein Hitch beim ersten Schlag)
     try { renderer.compile(scene, camera); koBoot.shaders = true; } catch (e) {}
-    requestAnimationFrame(loop);
   }
 
   // --- ATMOSPHÄRE: CRIMSON SUNSET (Default) / MARATHON OVERCAST / MIDNIGHT DRIZZLE — reine Farb-/Intensitäts-Lerps, kein Shadow-/Material-Rebuild ---
@@ -23937,6 +24102,7 @@
   }
 
   function spawnComicPopup(x, y, z, text, color = '#fcee09') {
+    if (p49.clean && running) return clipPopup('clip-action', text, color);
     if (!scene) return;
     const mat = new THREE.SpriteMaterial({
       map: getComicPopupTex(text, color), transparent: true, opacity: 1,
@@ -25290,6 +25456,7 @@
     return !!t && actors[t.id] === t && !sameSide(me, t) && closeBoomMelee(me, t);
   }
   function executeBoomerangFinisher() {
+    if (duelLocked()) return false;
     // Auch die Kontexttaste startet nur die Faust. Treffer, Sichtlinie und Abstand zählen erst beim Kontakt.
     return canBoomerangFinish() && p61MeleeStart();
   }
@@ -25657,6 +25824,7 @@
     if (rem > 0) bot.hp -= rem;
     if (!byMe) botCredit(source?.ownerId ? actors[source.ownerId] : source, pointsBefore - healthPoints(bot),bot.hp <= 0);
     if (bot.isGulagBot && bot.hp <= 0) botDown(bot);
+    if (bossMode && bot.hp <= 0) { botDown(bot); rememberMvp(bot); }
     rnFlinch(bot.mesh);
     return bot.hp <= 0;
   }
@@ -27074,7 +27242,7 @@
 
   // --- v0.19: FINAL KILLCAM – 3D-Ringpuffer (60 Hz, komplett vorallokiert) + Replay mit eigenen Figuren ---
   // Das Live-Bild taugt nicht als Replay (Opfer ist schon respawnt / ausgeblendet) -> Positionen werden laufend aufgezeichnet.
-  const KC_F = 480, KC_S = 40, KC_N = 8, KC_E = 512, KC_EN = 8; // 8 s Frames, Figuren-Slots, Werte pro Figur, Schuss-Events
+  const KC_F = 480, KC_S = 40, KC_N = 9, KC_E = 512, KC_EN = 8; // 8 s Frames, Figuren-Slots, Werte pro Figur, Schuss-Events
   const KC_PRE = 1.65, KC_POST = .55;
   const kc = { seq: -1, t: 0, acc: 0, n: 0, head: -1, free: 0, buf: null, ft: null, ev: null, et: null, eN: 0, eH: -1, map: new Map(), meta: [],
     kill: { ok: false, t: 0, k: -1, v: -1, x: 0, y: 0, z: 0, head: false, air: false },
@@ -27106,19 +27274,19 @@
     return s;
   }
   // Flags: 1 = lebt, 4 = geduckt/Slide, 8 = in der Luft, 16 = Back-Dive, 32 = ADS
-  function kcRecord(dt) {
+  function kcRecord(dt, swapped) {
     if (bossMode || kc.play) return;
     if (!kc.buf) kcInit();
     if (kc.seq !== matchSeq) kcReset();
     kc.t += dt; kc.acc += dt;
-    if (kc.acc < .0157) return; // 60 Hz, auch auf 144-Hz-Displays
+    if (!swapped && kc.acc < .0157) return; // 60 Hz, auch auf 144-Hz-Displays
     kc.acc = Math.max(0, Math.min(.0166, kc.acc - .01667));
     const prev = kc.head, f = kc.head = (kc.head + 1) % KC_F, B = kc.buf;
     if (kc.n < KC_F) kc.n++;
     kc.ft[f] = kc.t;
     for (let s = 0; s < KC_S; s++) B[(f * KC_S + s) * KC_N + 5] = 0;
     let o = f * KC_S * KC_N;
-    B[o] = me.x; B[o + 1] = me.y - 1.7; B[o + 2] = me.z; B[o + 3] = me.yaw; B[o + 4] = me.pitch; B[o + 6] = me.weap; B[o + 7] = me.hp;
+    B[o] = me.x; B[o + 1] = me.y - 1.7; B[o + 2] = me.z; B[o + 3] = me.yaw; B[o + 4] = me.pitch; B[o + 6] = actorWeapon(me); B[o + 7] = me.hp; B[o + 8] = weaponTime - (me.held?.at ?? -10);
     if (me.deadT <= 0 && me.hp > 0 && !spec.on) B[o + 5] = 1 | (me.sliding || me.crouching ? 4 : 0) | (me.grounded ? 0 : 8) | (me.diveT > 0 ? 16 : 0) | (me.adsLerp > .4 ? 32 : 0);
     for (const id in actors) {
       const a = actors[id]; if (!a || !(a.hp > 0) || a.respawnT > 0 || a.brDead) continue;
@@ -27126,13 +27294,21 @@
       o = (f * KC_S + s) * KC_N;
       const y = a.y - 1.7, po = prev < 0 ? -1 : (prev * KC_S + s) * KC_N;
       const air = a.isBot ? !a.grounded : (po >= 0 && B[po + 5] > 0 && Math.abs(y - B[po + 1]) > .025);
-      B[o] = a.x; B[o + 1] = y; B[o + 2] = a.z; B[o + 3] = a.yaw || 0; B[o + 4] = a.pitch || 0; B[o + 6] = a.weap || 0; B[o + 7] = a.hp;
+      B[o] = a.x; B[o + 1] = y; B[o + 2] = a.z; B[o + 3] = a.yaw || 0; B[o + 4] = a.pitch || 0; B[o + 6] = actorWeapon(a); B[o + 7] = a.hp; B[o + 8] = weaponTime - (a.held?.at ?? -10);
       B[o + 5] = 1 | (a.sliding || a.crouching ? 4 : 0) | (air ? 8 : 0) | (a.backDive ? 16 : 0);
     }
+  }
+  function snapshotShotWeapon(actor) {
+    if (!tickWeapon(actor)) return;
+    kcRecord(0, true);
+    captureClipFrame(weaponTime);
   }
   function kcShot(id, ax, ay, az, bx, by, bz) {
     if (!kc.buf || kc.play || kc.seq !== matchSeq) return;
     const s = kc.map.get(id === me.id ? 'me' : id); if (s === undefined) return;
+    // A swap and the first shot can precede the next regular snapshot.
+    const shooter = s === 0 ? me : actors[id];
+    if (shooter) snapshotShotWeapon(shooter);
     const e = kc.eH = (kc.eH + 1) % KC_E, o = e * KC_EN, E = kc.ev; if (kc.eN < KC_E) kc.eN++;
     kc.et[e] = kc.t; E[o] = s; E[o + 1] = ax; E[o + 2] = ay; E[o + 3] = az; E[o + 4] = bx; E[o + 5] = by; E[o + 6] = bz;
   }
@@ -27180,7 +27356,7 @@
     }
     let dy = B[b + 3] - B[a + 3]; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     out.x = B[a] + (B[b] - B[a]) * f; out.y = B[a + 1] + (B[b + 1] - B[a + 1]) * f; out.z = B[a + 2] + (B[b + 2] - B[a + 2]) * f;
-    out.yaw = B[a + 3] + dy * f; out.pitch = B[a + 4] + (B[b + 4] - B[a + 4]) * f; out.fl = B[a + 5]; out.w = B[a + 6]; out.hp = B[a + 7];
+    out.yaw = B[a + 3] + dy * f; out.pitch = B[a + 4] + (B[b + 4] - B[a + 4]) * f; out.fl = B[a + 5]; out.w = B[a + 6]; out.age = B[a + 8] + t - kc.ft[kcIdx(i)]; out.hp = B[a + 7];
     return true;
   }
   function kcPup(s) {
@@ -27273,11 +27449,17 @@
       V.a.set(E[o + 1], E[o + 2], E[o + 3]); V.b.set(E[o + 4], E[o + 5], E[o + 6]);
       spawnTracer(V.a, V.b, E[o] === k.k ? 0xff2424 : 0xf5f7fa);
     }
+    if (rel < 0 && kc.hit) {
+      kc.hit = kc.burst = false;
+      kcHideChunks();
+      kc.pups.find(p => p.s === k.v)?.rig.scale.setScalar(1);
+    }
     if (!kc.hit && rel >= 0) kcImpact();
     let K = null;
     for (let i = 0; i < kc.pups.length; i++) {
       const p = kc.pups[i], u = p.rig.userData, vic = p.s === k.v;
       if (vic && kc.hit) { // ab dem Kill-Zeitpunkt: Burst bzw. Sturz + Auflösen an der echten Todesstelle
+        if (kcSample(p.s, k.t, _kcO)) dressAt(p.rig, _kcO.w, _kcO.age + rel);
         const fu = Math.min(1, rel / .42), ez = 1 - Math.pow(1 - fu, 3);
         p.x = k.x; p.z = k.z; p.y = k.y + (kc.floor - k.y) * fu * fu;
         p.rig.visible = !kc.burst && fu < 1;
@@ -27291,6 +27473,7 @@
       p.rig.position.set(p.x, p.y, p.z); p.rig.rotation.y = _kcO.yaw;
       if (p.po) { if (u.armL) u.armL.rotation.x -= p.po; if (u.armR) u.armR.rotation.x -= p.po; }
       _kcA.dive = !!(_kcO.fl & 16); _kcA.grounded = !(_kcO.fl & 8); _kcA.sliding = !!(_kcO.fl & 4); _kcA.ads = !!(_kcO.fl & 32); _kcA.sprinting = spd > 8.6; _kcA.t = pt;
+      dressAt(p.rig, _kcO.w, _kcO.age);
       animateRig(p.rig, spd, p.init ? step : .3, _kcA);
       p.po = _kcA.dive ? 0 : Math.max(-.9, Math.min(.9, _kcO.pitch)) * .8; // Blick hoch/runter über die Waffenarme zeigen
       if (p.po) { if (u.armL) u.armL.rotation.x += p.po; if (u.armR) u.armR.rotation.x += p.po; }
@@ -27421,6 +27604,8 @@
     finalSlow.dur = fk.heroAt + (FK_END - FK_HERO);
     if (fk.victim !== 'me' && !inf.noBody) { // Bots respawnen sofort woanders -> eigene Puppe für den Sturz
       fk.puppet = makeActorRig(inf.team === 'foe' ? (me.team === 'red' ? 'blue' : 'red') : inf.team, inf.outfit || 'runner', 'none');
+      const victim = actors[inf.victimId] || Object.values(actors).find(a => a.name === inf.victim);
+      if (victim) dressAt(fk.puppet, actorWeapon(victim), Infinity);
       fk.puppet.position.copy(fk.hit); fk.puppet.rotation.y = fk.theta;
       scene.add(fk.puppet);
     }
@@ -27473,7 +27658,8 @@
     if (fk.hero === 'boss' || !src || !src.drip) return;
     const of = OUTFITS.find(x => x.id === src.outfitId) || OUTFITS[0];
     fk.show = makeHumanoid(of.accent, false, src.outfitId, src.prestigeId, fk.hero === 'me' ? getMyDrip() : src.drip);
-    if (fk.hero === 'me') wmDress(fk.show, wmIdx(), wmFinId(wmIdx())); // v0.23
+    const hero = fk.hero === 'me' ? me : actors[fk.hero];
+    if (hero) dressAt(fk.show, hero.held?.id ?? actorWeapon(hero), Infinity, hero.held?.finish);
     fk.show.position.set(h.x, findFloorYAt(h.x, h.y + .6, h.z), h.z); fk.show.rotation.y = h.yaw;
     scene.add(fk.show);
     fk.em = f5FinisherEm(fk.show.userData.headKind, fk.hero === 'me');
@@ -30095,33 +30281,40 @@
     else if (me.weap === 5) el.textContent = p55L('NANO HEAL BEAM [CO-OP]', 'NANO-HEILSTRAHL [CO-OP]');
     else if (me.weap === 6) el.textContent = p55L('HOLO SHIELD PROJECTOR [CO-OP]', 'HOLOSCHILD-PROJEKTOR [CO-OP]');
     else el.textContent = (WEAPONS[me.weap] || WEAPONS[0]).name;
-    // Zwei-Slot-HUD: nur die 2 ausgerüsteten Waffen existieren im Match (die 5 Standard-Chips werden umgewidmet / versteckt)
-    const wsBox = $('weap-slots');
-    const twoSlot = loadoutActive() || trickOn();
-    if (wsBox) {
-      wsBox.classList.toggle('two-slot', twoSlot);
-      const chips = wsBox.querySelectorAll('.wslot:not(.wslot-shield)');
-      const ls = trickOn() ? [2, 12] : (twoSlot ? getLoadoutSlots() : null);
-      chips.forEach((s, ci) => {
-        if (twoSlot) {
-          if (ci < 2) { s.dataset.w = String(ls[ci]); s.innerHTML = `<b>${ci + 1}</b>${trickOn() && ls[ci] === 2 ? 'SNIPER' : WEAPONS[ls[ci]].name}`; s.classList.remove('wslot-off'); }
-          else { s.classList.add('wslot-off'); }
-        } else {
-          s.dataset.w = String(ci); s.classList.remove('wslot-off');
-          s.innerHTML = `<b>${ci + 1}</b>${['SMG', 'FIREWORK', 'RAIL', p55L('BOOMERANG', 'BUMERANG'), 'BIO-ROOT'][ci]}`;
-        }
-      });
+  }
+
+  function updateEquippedSlots() {
+    const dock = $('equipped-slots');
+    if (!dock || !running) return;
+    const fixed = gulagMode && !PL.on;
+    if (fixed && gulagState.phase === 'await_host') {
+      if (dock.dataset.state !== 'waiting') { dock.replaceChildren(); dock.dataset.state = 'waiting'; }
+      return;
     }
-    document.querySelectorAll('#weap-slots .wslot').forEach(s => {
-      const idx = parseInt(s.dataset.w, 10);
-      const unl = isWeaponUnlocked(idx);
-      s.classList.toggle('active', idx === me.weap);
-      s.classList.toggle('locked', !unl);
-      if (!twoSlot && idx === 0 && s.lastChild) {
-        const lbl0 = battleRoyaleMode && brState.slot0 === 'pistol' ? p55L('PISTOL', 'PISTOLE') : 'SMG';
-        if (s.lastChild.textContent !== lbl0) s.lastChild.textContent = lbl0;
-      }
-    });
+    const pistol = fixed ? gulagState.roundWeap === 'pistol' : battleRoyaleMode && brState.slot0 === 'pistol';
+    const slots = fixed ? (trickOn() ? [2, 12] : [me.weap]) : getSlotOrder();
+    if (!fixed && !bossMode && !slots.includes(SHIELD_SLOT)) slots.push(SHIELD_SLOT);
+    if (!slots.includes(me.weap)) slots.push(me.weap);
+    const signature = [settings.lang, fixed, trickOn(), pistol, me.weap, me.reloading,
+      slots.join(','), me.ammo.join(','), pistol && getPistolAmmo(), Math.ceil(me.ap),
+      me.maxAp, shred.ammo, loadout.mag, brState.attach?.mag].join('|');
+    if (dock.dataset.state === signature) return;
+    dock.dataset.state = signature;
+    const numbered = fixed || loadoutActive();
+    dock.innerHTML = slots.map((id, i) => {
+      const active = id === me.weap, w = WEAPONS[id];
+      const key = id === SHIELD_SLOT ? (bossMode ? 'Q' : 6) : id === SHRED_IDX ? '★' : numbered ? i + 1 : id + 1;
+      const name = pistol && id === 0 ? p55L('TACTICAL PISTOL', 'TAKTIK-PISTOLE') :
+        trickOn() && id === 2 ? 'SNIPER' : w.name;
+      let ammo = '';
+      if (id === SHIELD_SLOT) ammo = Math.ceil(me.ap) + '/' + me.maxAp;
+      else if (pistol && id === 0) ammo = getPistolAmmo() + '/12';
+      else if (id === SHRED_IDX) ammo = Math.max(0, shred.ammo) + '/150';
+      else if (!w.melee && ![3, 5, 6].includes(id)) ammo = me.ammo[id] + '/' + getWeaponMag(id);
+      if (active && me.reloading) ammo = '↻ ' + ammo;
+      return '<span class="gear-slot' + (active ? ' active' : '') + '"><b>' + key +
+        '</b><span>' + name + '</span><strong>' + ammo + '</strong></span>';
+    }).join('');
   }
   function updateAmmoHUD(){
     const w=WEAPONS[me.weap]||WEAPONS[0];
@@ -30146,19 +30339,8 @@
     el.classList.toggle('low', !me.reloading && me.ammo[me.weap] <= Math.max(1, Math.floor(maxMag * 0.25)));
     updateFpAmmoDisplay();
   }
-  document.querySelectorAll('#weap-slots .wslot').forEach(slotEl => {
-    slotEl.addEventListener('click', () => {
-      if (trickOn()) { trickSwap(parseInt(slotEl.dataset.w, 10)); return; }
-      if (!running || me.deadT > 0 || wolfPin.active || gulagMode || shred.has) return;
-      const idx = parseInt(slotEl.dataset.w, 10);
-      if (isNaN(idx)) return;
-      if (!isWeaponUnlocked(idx)) { showWarn(getLockedWeaponMsg(), 1.2); tone(130, 85, .1, 'sawtooth', .07); return; }
-      if (idx !== SHIELD_SLOT) me.prevGunWeap = idx;
-      me.weap = idx;
-      updateWeapHUD(true);
-    });
-  });
   function startReload(){
+    if (duelLocked()) return false;
     vmAnim.inspectT = 0;
     if (isPistolActive()) {
       if (me.reloading || getPistolAmmo() >= 12 || me.deadT > 0) return;
@@ -31789,11 +31971,13 @@
       const a = actors[id];
       if (a.hp <= 0) continue;
       const i = f.count++, s = f.actors[i] || (f.actors[i] = {});
+      s.weaponId = actorWeapon(a); s.swapAt = a.held?.at ?? -10;
       s.id = a.id; s.x = a.x; s.y = a.y; s.z = a.z; s.yaw = a.yaw || 0; s.hp = a.hp;
       s.outfit = a.outfit || 'runner'; s.prestige = a.prestige || 'none'; s.team = a.team || 'red';
       s.plantStage = a.plantStage || 0; s.dive = !!a.backDive;
     }
     const p = f.me;
+    p.weaponId = actorWeapon(me); p.swapAt = me.held?.at ?? -10;
     p.x = me.x; p.y = me.y; p.z = me.z; p.yaw = me.yaw; p.dead = me.deadT > 0;
     p.outfit = save.outfit; p.prestige = save.prestige; p.team = me.team; p.flipT = me.flipT; p.dive = me.diveT > 0;
     p.grappling = grapple.active && !!grapple.pt;
@@ -31859,14 +32043,20 @@
     const kz = typeof info.z === 'number' ? info.z : me.z;
 
     if (!bestHighlight || hype >= bestHighlight.hype) {
-      if (!clipCount) captureClipFrame(performance.now() * .001);
+      if (!clipCount) captureClipFrame(weaponTime);
       const frames = copyHighlightFrames();
       // Climax-Snapshot exakt am Kill-Moment anhängen
       const lastF = frames[frames.length - 1];
+      const lastTime = Math.max(lastF.t, weaponTime);
       frames.push({
-        t: (lastF ? lastF.t : 0) + 0.05,
-        me: { x:me.x, y:me.y, z:me.z, yaw:me.yaw, dead:false, outfit:save.outfit, prestige:save.prestige, team:me.team, flipT:me.flipT, dive:me.diveT > 0, grappling:grapple.active && !!grapple.pt, gpPt:grapple.active && grapple.pt ? { x:grapple.pt.x, y:grapple.pt.y, z:grapple.pt.z } : null },
-        actors: lastF ? lastF.actors.map(a => Object.assign({}, a)) : [],
+        t: lastTime,
+        me: { weaponId:actorWeapon(me), swapAt:me.held?.id === actorWeapon(me) ? me.held.at : lastTime, x:me.x, y:me.y, z:me.z, yaw:me.yaw, dead:false, outfit:save.outfit, prestige:save.prestige, team:me.team, flipT:me.flipT, dive:me.diveT > 0, grappling:grapple.active && !!grapple.pt, gpPt:grapple.active && grapple.pt ? { x:grapple.pt.x, y:grapple.pt.y, z:grapple.pt.z } : null },
+        actors: lastF.actors.map(a => {
+          const live = actors[a.id];
+          if (!live || live.hp <= 0) return { ...a };
+          const weaponId = actorWeapon(live);
+          return { ...a, weaponId, swapAt:live.held?.id === weaponId ? live.held.at : lastTime };
+        }),
         tornado: { active: tornado.state === 'active', x: tornado.x, z: tornado.z },
         boom: (boomerang.active && boomerang.mesh) ? { x:boomerang.mesh.position.x, y:boomerang.mesh.position.y, z:boomerang.mesh.position.z } : null
       });
@@ -32049,6 +32239,7 @@
     const i0 = Math.floor(highlight.framePos), i1 = Math.min(lastIdx, i0 + 1), alpha = highlight.framePos - i0;
     const f0 = frames[i0], f1 = frames[i1];
 
+    const playTime = f0.t + (f1.t - f0.t) * alpha;
     // Spieler-Puppet interpolieren
     const meR = highlight.rigs.__me;
     if (meR && f0 && f1) {
@@ -32060,6 +32251,7 @@
       meR.mesh.visible = !f0.me.dead;
       const mSpd = Math.hypot(mx - meR.lastX, mz - meR.lastZ) / Math.max(0.01, rawDt);
       meR.lastX = mx; meR.lastZ = mz;
+      dressAt(meR.mesh, f0.me.weaponId, playTime - f0.me.swapAt);
       animateRig(meR.mesh, Math.min(14, mSpd), rawDt * (inSlowMo ? 0.4 : 1), { dive: f0.me.dive });
       if (!f0.me.dive && meR.mesh.userData && meR.mesh.userData.body) meR.mesh.userData.body.rotation.x = f0.me.flipT > 0 ? -(1 - Math.min(1, f0.me.flipT / me.flipDur)) * Math.PI * 2 : 0;
       animatePrestige(meR.mesh, tSec);
@@ -32089,6 +32281,7 @@
         rig.mesh.rotation.y = a0.yaw;
         const spd = Math.hypot(ax - rig.lastX, az - rig.lastZ) / Math.max(0.01, rawDt);
         rig.lastX = ax; rig.lastZ = az;
+        dressAt(rig.mesh, a0.weaponId, playTime - a0.swapAt);
         animateRig(rig.mesh, Math.min(12, spd), rawDt * (inSlowMo ? 0.4 : 1), { dive: a0.dive });
         animatePrestige(rig.mesh, tSec);
       });
@@ -33137,10 +33330,16 @@
     me.ammo=WEAPONS.map((_,i)=>getWeaponMag(i)); if(!bossMode) { me.medkits=0; if (me.weap >= WEAPONS.length && me.weap !== SHIELD_SLOT) me.weap = 0; } if (me.weap === SHIELD_SLOT) me.weap = me.prevGunWeap || 0; if (isChaosActive('railOnly')) { me.weap = 2; me.prevGunWeap = 2; } else if (!isWeaponUnlocked(me.weap)) me.weap = 0;
     if (loadoutActive()) { const ls = getLoadoutSlots(); if (!ls.includes(me.weap)) { me.weap = ls[0]; } me.prevGunWeap = me.weap; }
     $('t-ads').classList.remove('on');
-    if (battleRoyaleMode && brState.spawns.length) {
+    if (battleRoyaleMode && brState.spotFree) {
       const redeploy = brState.redeploying; // Phase 35: ZWEITE CHANCE statt Match-Start
       const sp = redeploy ? findBrRedeploySpot() : getBrStartSpawn(Math.max(0, getBrHumanIds().indexOf(me.id)));
       brState.redeploying = false;
+      if (!sp) {
+        me.hp = 0;
+        brState.out = { place: getBrAliveCount() + 1, by: 'ZONE', byId: '' };
+        startBrSpectate();
+        return;
+      }
       brState.protT = redeploy ? 2.0 : 0; me.shieldT = redeploy ? 2.0 : 0;
       me.x = sp.x; me.z = sp.z; me.y = sp.y;
       me.yaw = Math.atan2(me.x, me.z); me.pitch = 0; // Phase 56: Blick zur Arena-Mitte
@@ -33193,7 +33392,7 @@
     scene.add(mesh);
     mesh.position.set(g.x, g.y - 1.7, g.z); mesh.rotation.y = Math.atan2(g.x, g.z);
     actors[id]={
-      id,name,team,outfit:ro,isBot:true,botRole,
+      id,name,team,outfit:ro,prestige:rp,isBot:true,botRole,
       x:g.x,y:g.y,z:g.z,vy:0,grounded:true,yaw:Math.atan2(g.x, g.z),hp,maxHp:hp,ap:28,maxAp:28,shieldCol:team==='blue'?0x00f0ff:0x38bdf8,lastHp:hp,
       fireCD:.6+Math.random(),strafeDir:Math.random()>.5?1:-1,strafeT:.8+Math.random()*1.1,
       jumpCD:1.4+Math.random()*2.2,crouchT:0,crouchCD:2.2+Math.random()*3.0,crouching:false,
@@ -33305,7 +33504,8 @@
   const TRICK_CHANCE = .4, TRICK_PAD_G = 15, TRICK_BODY = 1.87, TRICK_CEIL = 11.2; // Deckenplatte (12.2) hat keinen Collider, Träger & Lampen hängen bis 11.2 m
   const TRICK_SNIPER = Object.assign({}, WEAPONS[2], { name: 'SNIPER RIFLE', rate: 1.15, dmg: 72, headDmg: 130, color: 0xff2424, recoil: .03, kick: .095 });
   const trickOn = () => gulagMode && gulagState.trick;
-  function trickSwap(idx) { // Sniper <-> Backup-Pistole; idx undefined = durchschalten
+  function trickSwap(idx) {
+    if (duelLocked()) return false;
     if (!trickOn() || !running || me.deadT > 0 || finalSlow.pendingEnd) return false;
     const n = idx === undefined ? (me.weap === 2 ? 12 : 2) : idx;
     if ((n !== 2 && n !== 12) || n === me.weap) return false;
@@ -33764,12 +33964,16 @@
     if (/ELIMINI|ELIMINATION/i.test(r)) return p55L('ELIMINATION', 'ELIMINIERUNG');
     return String(r).replace(/[^\p{L}\p{N} \-]/gu, '').trim();
   }
-  function startGulagRound(roundNum = 1, forcedWeap = null, broadcast = true) {
+  function startGulagRound(roundNum = 1, forcedWeap = null) {
     if (!gulagMode) return;
     // v0.19: ~40% Trickshot-Runden; online würfelt nur der Host und schickt 'trick' als Rundenwaffe mit
     const trick = forcedWeap !== null ? forcedWeap === 'trick' : ((!isOnline || isOnlineRoomHost()) && Math.random() < TRICK_CHANCE);
     const rw = trick ? 2 : (forcedWeap !== null ? forcedWeap : GULAG_WEAP_POOL[(roundNum - 1) % GULAG_WEAP_POOL.length]);
     gulagState.trick = trick; trickSetPads(trick); me.padAir = null; me.padKickT = 0;
+    if (p49.mvp?.round) p49EndMvp();
+    rememberParticipants();
+    roundBase.clear();
+    for (const [id, row] of mvpRoster) roundBase.set(id, row);
     gulagState.round = roundNum;
     gulagState.swapped = (roundNum % 2 === 0);
     gulagState.roundWeap = rw;
@@ -33777,8 +33981,13 @@
     gulagState.stimLeft = 1;
     gulagState.stimActiveT = 0;
     gulagState.stimSoundAccum = 0;
-    gulagState.phase = 'countdown';
-    gulagState.phaseT = 3.0;
+    gulagState.phase = 'ready_wait';
+    gulagState.pendingRound = gulagState.startAt = 0;
+    gulagState.phaseT = DUEL_START_LOCK_SEC;
+    p56.sec = p56.goT = 0;
+    resetDuelInputs();
+    p61MeleeReset(); p61M.cd = 0;
+    me.fireCD = 0; me.grounded = true;
     gulagState.roundT = 0;
     gulagState.flagActive = false;
     gulagState.flagProg = 0;
@@ -33812,6 +34021,7 @@
     // Gulag-Bot auf exakte gegenüberliegende Seite setzen
     const opp = actors['gulag_opp'];
     if (opp) {
+      opp.vx = opp.vz = 0; opp.grounded = true; opp.fireCD = 0;
       opp.hp = 75; opp.maxHp = 75; opp.ap = 25; opp.maxAp = 25; opp.respawnT = 0;
       opp.padAir = false; opp.padGo = null; opp.padCD = undefined; opp.gulagStimUsed = false; opp.stimT = 0; opp.regenT = 0; opp.gRegen = false;
       if (opp.isGulagBot) {
@@ -33823,13 +34033,70 @@
       opp.mesh.visible = true; opp.mesh.position.set(opp.x, 0, opp.z); opp.mesh.rotation.y = opp.yaw;
       resetActorPlant(opp);
     }
-    slamGulagBanner(trick ? 'trick' : 'start', trick ? 'GULAG // TRICKSHOT PROTOCOL' : p55L(`ROUND ${roundNum} // ${getGulagWeaponName(rw)}`, `RUNDE ${roundNum} // ${getGulagWeaponName(rw)}`),
-      `${gulagState.swapped ? p55L('SIDE SWAP •', 'SEITENWECHSEL • ') : ''}START IN 3...`);
+    $('gulag-banner')?.classList.add('hidden');
     if (trick) { noiseBurst(.5, 'bandpass', 400, 3600, 1.6, .12); tone(98, 98, .5, 'sawtooth', .09); [[.16, 392], [.3, 392], [.44, 784]].forEach(([d, f]) => tone(f, f, d > .4 ? .34 : .09, 'square', .055, d)); }
     addKillFeed(p55L(`⛓️ GULAG ROUND ${roundNum}: ${getGulagWeaponName(rw)} (IDENTICAL LOADOUT)`, `⛓️ GULAG RUNDE ${roundNum}: ${getGulagWeaponName(rw)} (IDENTISCHES LOADOUT)`));
-    if (broadcast && isOnline && window.NeonNet && isOnlineRoomHost()) {
-      window.NeonNet.sendEvent({ t: 'gulagRound', round: roundNum, weap: trick ? 'trick' : rw });
+  }
+  function resetDuelInputs() {
+    if (p58.on) p58Toggle(false);
+    Object.keys(keys).forEach(k => keys[k] = false);
+    mouseDown = me.ads = gpState.firing = gpState.ads = rl.fire = false;
+    pendingBurst = null;
+    twinReset();
+  }
+  function duelReady() {
+    return !document.hidden && !p61P.open && !phoneOpen && !SP.open && !p58.on && !PL.on &&
+      (!v17CanLock() || document.pointerLockElement === $('game-canvas')) &&
+      me.hp > 0 && me.deadT <= 0 && !me.plantStage && !boomHeld(me) && !spec.on &&
+      [me.x, me.y, me.z].every(Number.isFinite);
+  }
+  // Mit den Positionsdaten wiederholen, damit auch spät verbundene Clients
+  // die aktuelle Runde inklusive Waffe 0 und Server-Startzeit erhalten.
+  function duelSnapshot() {
+    const g = currentDuel();
+    return { match: onlineMatchId, round: g.round, weapon: g.trick ? 'trick' : (g.roundWeap ?? 'pistol'),
+      ready: g.phase === 'live' || (g.round > 0 && duelReady() && g.phase !== 'roundEnd'), at: g.startAt || 0, stamp: plNow() };
+  }
+  function tickDuelStart(dt) {
+    const g = currentDuel();
+    if (g.phase === 'warmup') return true;
+    if (g.phase === 'live') return false;
+    const host = isOnlineRoomHost();
+    const opp = gulagMode && !isOnline ? actors.gulag_opp : Object.values(actors).find(a => a.team !== me.team);
+    const remote = isOnline && !opp?.isBot;
+    const peer = opp?.duel, now = remote ? plNow() : 0;
+    const fresh = peer && peer.match === onlineMatchId && now - peer.stamp < 1000;
+    if (gulagMode && !host && fresh && peer.round > g.round && (peer.weapon === 'trick' || GULAG_WEAP_POOL.includes(peer.weapon))) {
+      startGulagRound(peer.round, peer.weapon);
     }
+    if (g.phase === 'await_host') return true;
+    if (g.phase !== 'ready_wait' && g.phase !== 'countdown') return false;
+    const both = duelReady() && opp?.mesh && opp.hp > 0 && !(opp.respawnT > 0) &&
+      (remote ? fresh && peer.ready && peer.round === g.round : opp.isBot && opp.grounded);
+    if (!both) {
+      g.phase = 'ready_wait'; g.startAt = 0; g.phaseT = DUEL_START_LOCK_SEC;
+      p56.sec = p56.goT = 0;
+    } else if (remote) {
+      g.startAt = host ? (g.startAt || now + DUEL_START_LOCK_SEC * 1000) : peer.at;
+      if (host && g.startAt - now < Math.min(500, DUEL_START_LOCK_SEC * 250) && peer.at !== g.startAt) {
+        // Fehlende Bestätigung vor Ablauf lässt beiden Zeit für einen neuen Termin.
+        g.startAt = now + DUEL_START_LOCK_SEC * 1000;
+      }
+      if (g.startAt) {
+        g.phase = 'countdown';
+        g.phaseT = Math.max(0, (g.startAt - now) / 1000);
+      } else g.phase = 'ready_wait';
+    } else {
+      g.phase = 'countdown';
+      g.phaseT = Math.max(0, g.phaseT - dt);
+    }
+    if (gulagMode && $('gh-timer')) $('gh-timer').textContent = '…';
+    if (g.phase === 'countdown' && g.phaseT <= 0) {
+      resetDuelInputs();
+      g.phase = 'live';
+      g.roundT = 0;
+    }
+    return true;
   }
   function endGulagRound(winTeam, reason = p55L('ELIMINATION', 'ELIMINIERUNG'), broadcast = true) {
     if (!gulagMode || gulagState.phase === 'roundEnd') return;
@@ -33852,6 +34119,13 @@
     if (!isOnline) score[winTeam] = (score[winTeam] || 0) + 1;
     updateScoreHUD();
     SFX.gulagRoundEnd(iWon);
+    // Allow the final hit confirmation and the next stats packet to arrive.
+    const token = matchSeq, round = gulagState.round;
+    setTimeout(() => {
+      if (!running || !gulagMode || matchSeq !== token || gulagState.round !== round || gulagState.phase !== 'roundEnd') return;
+      const label = iWon ? p55L('ROUND WON','RUNDE GEWONNEN') : p55L('ROUND LOST','RUNDE VERLOREN');
+      p49StartMvp(rankMvp(iWon, true), label + ' / ' + score.blue + ' - ' + score.red);
+    }, isOnline ? 180 : 0);
     slamGulagBanner(iWon ? 'win' : 'lose', iWon ? p55L('ROUND WON!', 'RUNDE GEWONNEN!') : p55L('ROUND LOST!', 'RUNDE VERLOREN!'),
       `${reason} // ${p55L('SCORE', 'STAND')} ${score.blue}-${score.red} // FIRST TO 3`);
     addKillFeed(p55L(`⛓️ ROUND ${gulagState.round}: TEAM ${winTeam.toUpperCase()} WINS (${reason}) • ${score.blue}:${score.red}`, `⛓️ RUNDE ${gulagState.round}: TEAM ${winTeam.toUpperCase()} SIEGT (${reason}) • ${score.blue}:${score.red}`));
@@ -33860,6 +34134,7 @@
       const gTok = matchSeq;
       setTimeout(() => {
         if (gTok !== matchSeq || !running || !gulagMode) return;
+        if (p49.mvp?.round) p49EndMvp();
         lastMatchWasGulag = true;
         gulagMode = false; WIN_SCORE = 15; resetGulagUI();
         const gDiff = isOnline ? GULAG_DIFFS.standard : (GULAG_DIFFS[gulagState.diff] || GULAG_DIFFS.standard);
@@ -33898,36 +34173,29 @@
       }, 1100);
     }
   }
-  function updateGulag(rawDt, tSec) {
+  function updateGulag(rawDt, tSec, realDt) {
     const hud = $('gulag-hud');
     if (!running || !gulagMode) {
       if (hud) hud.classList.add('hidden');
       return;
     }
     if (hud) hud.classList.remove('hidden');
+    if (gulagState.phase === 'await_host') {
+      if ($('gh-round')) $('gh-round').textContent = '1V1';
+      if ($('gh-weap')) $('gh-weap').textContent = '';
+      if ($('gh-timer')) $('gh-timer').textContent = '…';
+      tickDuelStart(realDt);
+      return;
+    }
     if ($('gh-round')) $('gh-round').textContent = p55L(`GULAG ROUND ${gulagState.round} (${score.blue}:${score.red})`, `GULAG RUNDE ${gulagState.round} (${score.blue}:${score.red})`);
     if ($('gh-weap')) $('gh-weap').textContent = p55L(`WEAPON: ${getGulagWeaponName(gulagState.roundWeap)} • PURE SKILL`, `WAFFE: ${getGulagWeaponName(gulagState.roundWeap)} • PURE SKILL`);
 
-    if (gulagState.phase === 'countdown') {
-      gulagState.phaseT -= rawDt;
-      const ceilS = Math.max(0, Math.ceil(gulagState.phaseT));
-      if (ceilS < gulagState.lastSecBeep && ceilS > 0) {
-        gulagState.lastSecBeep = ceilS;
-      }
-      if ($('gh-timer')) $('gh-timer').textContent = `START ${ceilS}s`;
-      if ($('gb-sub')) $('gb-sub').textContent = `${gulagState.trick ? p55L('SNIPER + BACKUP PISTOL • JUMP PADS LIVE •', 'SNIPER + BACKUP-PISTOLE • JUMP-PADS AKTIV • ') : ''}${gulagState.swapped ? p55L('SIDE SWAP •', 'SEITENWECHSEL • ') : ''}START IN ${ceilS}...`;
-      if (gulagState.phaseT <= 0) {
-        gulagState.phase = 'live';
-        gulagState.roundT = 0;
-        if ($('gulag-banner')) $('gulag-banner').classList.add('hidden');
-      }
-      return;
-    }
+    if (tickDuelStart(realDt)) return;
     if (gulagState.phase === 'roundEnd') {
       gulagState.phaseT -= rawDt;
       if ($('gh-timer')) $('gh-timer').textContent = p55L('NEXT ROUND', 'NÄCHSTE RUNDE');
       if (gulagState.phaseT <= 0 && (score.blue || 0) < 3 && (score.red || 0) < 3) {
-        if (!isOnline || isOnlineRoomHost()) startGulagRound(gulagState.round + 1, null, true);
+        if (!isOnline || isOnlineRoomHost()) startGulagRound(gulagState.round + 1);
       }
       return;
     }
@@ -34496,6 +34764,24 @@
   }
   // Abdunkeln geschieht nur für die Dauer dieses einen render()-Aufrufs: danach stehen Licht, Nebel & Himmel wieder exakt wie vorher
   function voxRender() {
+    if (!p49.clean) return renderVoxScene();
+    // Keep ADS, sprint and replay FOV independent of the recording pass.
+    const fov = camera.fov, roll = camera.rotation.z;
+    const remaining = Math.max(0, (clip.until - performance.now()) / CLIP_MS);
+    const kick = remaining ** 3;
+    camera.aspect = CLIP_ASPECT;
+    camera.fov = fov + 14 + 5 * kick;
+    camera.rotation.z += .012 * kick * Math.sin(remaining * 42);
+    camera.updateProjectionMatrix();
+    try { renderVoxScene(); }
+    finally {
+      camera.fov = fov;
+      camera.rotation.z = roll;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    }
+  }
+  function renderVoxScene() {
     const k = vox.dim;
     if (!vox.on || vox.kind !== 'blackout' || k > .995 || !mapGroup) { renderer.render(scene, camera); return; }
     if (vox.grp !== mapGroup) { vox.grp = mapGroup; vox.L = []; mapGroup.traverse(o => { if (o.isLight) vox.L.push({ o, i: 0 }); }); scene.children.forEach(o => { if (o.isLight) vox.L.push({ o, i: 0 }); }); }
@@ -36600,16 +36886,16 @@
   // ===================== v0.15: AAA-HUD-HELFER (Streak-Badge, [F1]-Steuerung, [ESC]-Micro-Button) =====================
   // Match stats belong to the current deployment. Humans report their own
   // counters, the host records bot damage from resolved hits (including AP).
-  const board = { open:false, deaths:0, next:0, last:'', fallen:new Map(), seen:new Set() };
-  const blankStats = () => ({ k:0, d:0, s:0, dmg:0 });
+  const board = { open:false, style:0, deaths:0, next:0, last:'', fallen:new Map(), seen:new Set() };
+  const blankStats = () => ({ k:0, d:0, s:0, dmg:0, style:0 });
   function myMatchStats() {
-    return { k:matchKills, d:board.deaths, s:me.streak, dmg:Math.round(v17.dmg) };
+    return { k:matchKills, style:board.style, d:board.deaths, s:me.streak, dmg:Math.round(v17.dmg) };
   }
   function botCredit(bot, damage, lethal) {
     if (!bot?.isBot || bot.isRemoteOnlineBot || !running || PL.on) return;
     const stats = bot.stats ||= blankStats();
     stats.dmg += Math.max(0,Number(damage) || 0);
-    if (lethal) { stats.k++; stats.s++; }
+    if (lethal) { stats.k++; stats.s++; if (bot.grounded === false || bot.backDive || bot.padAir) stats.style = (stats.style || 0) + 1; }
   }
   function botDown(bot) {
     const stats = bot.stats ||= blankStats();
@@ -36618,7 +36904,8 @@
   }
   function resetBoard() {
     showBoard(false);
-    board.deaths = board.next = 0;
+    board.style = board.deaths = board.next = 0;
+    mvpRoster.clear(); roundBase.clear(); matchRanking = null; brWinner = null;
     board.last = '';
     board.fallen.clear();
     board.seen.clear();
@@ -36744,40 +37031,19 @@
   // Reserve a complete group before moving on, including the final short squad.
   function squadSpawns({ roster, teamSize, matchSeed }) {
     const slots = [], groups = [roster.length], anchors = p56BrSpawns();
-    for (let left = 32 - roster.length; left > 0;) {
+    for (let left = anchors.length - roster.length; left > 0;) {
       const n = teamSize === 3 && left === 4 ? 2 : Math.min(teamSize, left);
       groups.push(n); left -= n;
     }
-    const rng = staxRng(matchSeed);
-    let cursor = matchSeed % anchors.length;
-    const free = (x, z) => brState.spotFree(0, x, z, .78) && slots.every(p => Math.hypot(p.x - x, p.z - z) >= 2.2);
-    function reserve(x, z, count, squadId) {
-      if (!free(x,z)) return false;
-      const base = rng() * Math.PI * 2;
-      for (let k = 0; k < 24; k++) {
-        const points = [{ x, z }], r = k < 12 ? 2.9 : 2.25;
-        for (let j = 1; j < count; j++) {
-          const a = base + (k + (j - 1) * 2) * Math.PI / 6;
-          const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-          if (!free(px, pz)) break;
-          points.push({ x:px, z:pz });
-        }
-        if (points.length !== count) continue;
-        for (const p of points) slots.push({ ...p, floor:0, y:BR_FLOOR_Y[0] + 1.7, squadId });
-        return true;
-      }
-      return false;
-    }
+    // Gruppen aus denselben geprüften Punkten bilden, möglichst auf einer Etage.
+    const free = anchors.slice();
     groups.forEach((n, i) => {
       const squadId = i ? 'sq_bot_' + i : 'sq_party';
-      for (let k = 0; k < anchors.length; k++) {
-        const p = anchors[cursor++ % anchors.length];
-        if (reserve(p.x, p.z, n, squadId)) return;
-      }
-      for (let x = -72; x <= 72; x += 3) for (let z = -72; z <= 72; z += 3) {
-        if (reserve(x, z, n, squadId)) return;
-      }
-      throw Error('No safe Backrooms squad spawn');
+      const first = free.splice(matchSeed % free.length, 1)[0];
+      slots.push({ ...first, squadId });
+      const distance = p => Math.abs(p.floor - first.floor) * BR_HALF * 3 + Math.hypot(p.x - first.x, p.z - first.z);
+      free.sort((a, b) => distance(a) - distance(b));
+      for (const p of free.splice(0, n - 1)) slots.push({ ...p, squadId });
     });
     return slots;
   }
@@ -36825,15 +37091,10 @@
     if (!ids.includes(me.id)) ids.push(me.id);
     return ids.sort();
   }
-  // Teilnehmer 0..31 reihum auf die Ebenen -> immer exakt 5–6 pro Ebene, jeder auf eigenem Spawnpunkt
   function getBrStartSpawn(slot) {
     if (inSquad() && brState.squadSpawns) return brState.squadSpawns[slot];
-    const ground = p56BrSpawns(); // Phase 56: Start nur auf der untersten Ebene
-    if (ground.length) return ground[(slot + brState.spawnSeed) % ground.length];
-    const f = (slot + brState.spawnSeed) % BR_FLOOR_CNT;
-    let list = brState.spawns.filter(s => s.floor === f);
-    if (!list.length) list = brState.spawns;
-    return list[(Math.floor(slot / BR_FLOOR_CNT) + brState.spawnSeed) % list.length];
+    const points = p56BrSpawns();
+    return points[(slot + brState.spawnSeed) % points.length];
   }
   function isBrFinalZone() {
     const z = brState.zone, last = BR_ZONE_PHASES.length - 1;
@@ -36844,9 +37105,8 @@
     const z = brState.zone, b = z.shrinking
       ? { x0: z.nextMinX, x1: z.nextMaxX, y0: z.nextMinY, y1: z.nextMaxY, z0: z.nextMinZ, z1: z.nextMaxZ }
       : { x0: z.minX, x1: z.maxX, y0: z.minY, y1: z.maxY, z0: z.minZ, z1: z.maxZ };
-    const floors = [...BR_FLOOR_Y.keys()].filter(f =>BR_FLOOR_Y[f] + 1.8 >= b.y0 && BR_FLOOR_Y[f] + 1.8 <= b.y1);
-    if (!floors.length) floors.push(z.targetFloor);
-    floors.length = 1; // Phase 56: Redeploy nur auf der untersten Ebene innerhalb der Zone
+    const floors = [...BR_FLOOR_Y.keys()].filter(f => BR_FLOOR_Y[f] + .45 >= b.y0 && BR_FLOOR_Y[f] + 1.25 <= b.y1);
+    if (!floors.length) return null;
     const foes = Object.values(actors).filter(a => a && a.hp > 0 && !a.brDead);
     const off = Math.floor(Math.random() * floors.length);
     let best = null, bestD = -1;
@@ -36854,12 +37114,23 @@
       const f = floors[(i + off) % floors.length], y = BR_FLOOR_Y[f] + 1.7;
       const sp = brState.settleSpot(f, b.x0 + 2 + Math.random() * (b.x1 - b.x0 - 4), b.z0 + 2 + Math.random() * (b.z1 - b.z0 - 4), 0.7);
       if (!sp || sp.x < b.x0 + 1 || sp.x > b.x1 - 1 || sp.z < b.z0 + 1 || sp.z > b.z1 - 1) continue;
-      const d = foes.reduce((mn, a) => Math.min(mn, Math.hypot(a.x - sp.x, (a.y - y) * 2.4, a.z - sp.z)), 999);
+      const d = foes.reduce((mn, a) => Math.min(mn, Math.hypot(a.x - sp.x, a.z - sp.z)), 999);
       if (d > bestD) { bestD = d; best = { x: sp.x, y, z: sp.z, floor: f }; }
+      if (bestD >= MIN_BR_SPAWN_DIST) break;
     }
     if (best) return best;
-    const near = s => Math.hypot(s.x - z.targetX, (s.floor - z.targetFloor) * 60, s.z - z.targetZ);
-    return brState.spawns.reduce((a, s) => near(s) < near(a) ? s : a, brState.spawns[0]);
+    // Auch nach erfolglosen Zufallsversuchen nur geprüfte Plätze in der Zone.
+    let budget = 512;
+    for (const f of floors) {
+      for (let x = b.x0 + 1; x <= b.x1 - 1; x += 2)
+        for (let z = b.z0 + 1; z <= b.z1 - 1 && budget > 0; z += 2, budget--) {
+          if (!brState.spotFree(f, x, z, .7)) continue;
+          const d = foes.reduce((m, a) => Math.min(m, Math.hypot(a.x - x, a.z - z)), Infinity);
+          if (d > bestD) { bestD = d; best = { x, y: BR_FLOOR_Y[f] + 1.7, z, floor: f }; }
+          if (bestD >= MIN_BR_SPAWN_DIST) return best;
+        }
+    }
+    return best || p56BrSpawns().find(p => isPosInBrSafeZone(p.x, p.y, p.z, .9) && brState.spotFree(p.floor, p.x, p.z, .7));
   }
   function checkBrWin(left) {
     if (inSquad()) {
@@ -36985,6 +37256,9 @@
   function finishBrMatch(won, placement, killerName = '', direct = false) { // direct: Zuschauer verlässt -> ohne Final-Kill zu den Belohnungen
     if (brState.ended || !battleRoyaleMode) return;
     brState.ended = true;
+    const survivors = Object.values(actors).filter(a => a.hp > 0 && !a.brDead && !a.brRe);
+    brWinner = inSquad() ? PL.meta?.result?.winner || '' : won ? me.id : survivors.length === 1 ? survivors[0].id : '';
+    rememberParticipants();
     const place = won ? 1 : Math.max(2, Math.min(brState.totalPlayers, placement || getBrAliveCount()));
     const bonusCash = won ? 2200 : (place <= 3 ? 1100 : (place <= 10 ? 550 : 180));
     if (rankCtx) rankCtx.place = place;
@@ -37013,6 +37287,11 @@
   function onBrBotEliminated(b) {
     if (!b || b.brDead) return;
     botDown(b);
+    // BR removes dead bots from the next updateBots snapshot.
+    if (isOnline && b.isOnlineBot && isOnlineRoomHost()) {
+      window.NeonNet.sendEvent({ t:'botFinalStats', matchId:onlineMatchId || null, botId:b.id,
+        stats:b.stats, weap:actorWeapon(b), swap:b.held?.seq || 0 });
+    }
     b.brDead = true;
     b.hp = 0; b.respawnT = 0;
     if (b.mesh) b.mesh.visible = false;
@@ -37029,7 +37308,7 @@
   function spawnBrBots(targetTotal = 32) {
     if (inSquad()) brState.squadBotsSeen = true;
     const humanCnt = getBrHumanIds().length;
-    const needBots = Math.max(0, targetTotal - humanCnt);
+    const needBots = Math.max(0, Math.min(targetTotal, p56BrSpawns().length) - humanCnt);
     const botNames = [
       'ECHO', 'LIMINAL', 'NOCTURNE', 'STALKER', 'GHOST', 'SHADE', 'VEX', 'KRAKEN',
       'DRIFT', 'CIPHER', 'BLINK', 'ZERO', 'MIRAGE', 'PULSE', 'ONYX', 'RAVEN',
@@ -37282,6 +37561,7 @@
     spawnSparks(new THREE.Vector3(x, y + 1.6, z), 0xff2424, 16); spawnSparks(new THREE.Vector3(x, y + 1.2, z), 0x9aa0a8, 12);
     spawnShockwave(x, y + .3, z, 0xff2424, 30);
     hitstopT = Math.max(hitstopT || 0, .08); camShake = Math.max(camShake, .4);
+    clipFinisher();
     spawnComicPopup(x, y + 2.4, z, 'BOSS DOWN', '#ff2424');
     spawnBrDropAt(x, fy, z, Object.assign(makeBrItem('minigun'), { ammo: 150 }));
     const gained = awardFans(null, 120, 'boss');
@@ -37566,12 +37846,13 @@
       brState.respawns = 1; brState.redeploying = false; brState.winPending = false; brState.protT = 0;
       // Online leiten alle Clients denselben Verteilungs-Startwert aus der Spielerliste ab -> keine doppelten Spawns
       brState.spawnSeed = inSquad() ? PL.meta.matchSeed : isOnline ? [...getBrHumanIds().join('')].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) % 9973, 7) : Math.floor(Math.random() * 36);
+      initBrZone();
+      p56.brFor = null;
       brState.squadSpawns = inSquad() ? squadSpawns(PL.meta) : null;
       brState.squadNames = Object.fromEntries(Object.values(lobbyPeers).map(p => [p.id, p.name]));
       brState.squadBotsSeen = false;
       brState.resolving = false;
       spawnBrGroundLoot(); enfReset();
-      initBrZone();
       if (!PL.on && (!isOnline || isOnlineRoomHost())) spawnBrBots(32);
       addKillFeed(p55L('🏚️ BACKROOMS ROYALE (32) • 1 RESPAWN (SECOND CHANCE) • 3D ZONE FROM TOP/BOTTOM/SIDES • MONSTERS OUTSIDE!', '🏚️ BACKROOMS ROYALE (32) • 1 RESPAWN (ZWEITE CHANCE) • 3D-ZONE VON OBEN/UNTEN/SEITEN • MONSTER AUSSERHALB!'));
     }
@@ -37605,7 +37886,13 @@
     const actChaos = CHAOS_RULE_DEFS.filter(r => isChaosActive(r.id));
     if (actChaos.length) addKillFeed(p55L(`⚡ CHAOS RULES ACTIVE: ${actChaos.map(r => r.label).join(' • ')}`, `⚡ CHAOS-REGELN AKTIV: ${actChaos.map(r => r.label).join(' • ')}`));
     if (gulagMode && PL.on) gulagState.phase = 'warmup';
-    else if (gulagMode) startGulagRound(1, null, true);
+    else if (gulagMode) {
+      if (isOnline && !isOnlineRoomHost()) {
+        gulagState.phase = 'await_host';
+        gulagState.round = gulagState.startAt = 0;
+        resetDuelInputs();
+      } else startGulagRound(1);
+    }
     if (!flowLabMode && !PL.on) {
       ANNOUNCER.trigger(gulagMode ? 'match_start_gulag' : (wagerMode ? 'match_start_wager' : (bossMode ? 'match_start_boss' : 'match_start')), {}, true);
     }
@@ -37778,11 +38065,6 @@
     $('hp-fill').style.width=Math.max(0,(me.hp/me.maxHp)*100)+'%';
     $('ap-fill').style.width=Math.max(0,(me.ap/Math.max(1,me.maxAp))*100)+'%';
     $('ap-fill').style.background = tier.css;
-    const sw = $('wslot-shield');
-    if (sw) {
-      sw.className = 'wslot wslot-shield tier-' + tier.id + (me.weap === SHIELD_SLOT ? ' active' : '');
-      sw.innerHTML = `<b>6</b>🛡️ ${Math.ceil(me.ap)}`;
-    }
     if (me.weap === SHIELD_SLOT) updateAmmoHUD();
     if ($('hp-panel')) $('hp-panel').classList.toggle('low-hp', me.hp > 0 && (me.hp / me.maxHp) <= 0.35);
     v19HpTick(Math.max(0, me.hp / me.maxHp * 100)); if (me.hp <= 0) v19Fall(false);
@@ -37807,32 +38089,6 @@
     if (playSound && me.weap === 3 && !boomerang.active) bmSet('equip'); // v0.20: Equip-Flourish
   };
   function updateSkillHUD() { const it = SHOP_ITEMS.find(x => x.id === save.active); const sk = getActionKey('skill'); $('hud-skill').textContent = !it ? `SKILL [${sk}]: -` : (me.skillCD > 0 ? `${it.name.split(' ')[1]} (${Math.ceil(me.skillCD)}s)` : p55L(`[${sk}] ${it.name.split(' ')[1]} READY`, `[${sk}] ${it.name.split(' ')[1]} BEREIT`)); }
-
-  function buildPodiumEntries(won) {
-    const myEntry = {
-      name: me.name || 'AGENT',
-      outfit: save.outfit || 'runner',
-      prestige: save.prestige || 'none',
-      drip: getMyDrip(),
-      score: (won ? 1000 : 200) + matchKills * 40 + (styleMeter.bestMatchRank || 0) * 30,
-      isMe: true
-    };
-    const others = Object.values(actors).filter(a => a && a.name).map((a, idx) => ({
-      name: a.name,
-      outfit: a.outfit || 'runner',
-      prestige: a.prestige || 'none',
-      drip: a.drip || null,
-      score: ((a.team === me.team) === won ? 750 : 350) + ((idx * 37) % 180),
-      isMe: false
-    }));
-    const all = [myEntry, ...others];
-    while (all.length < 3) {
-      const fb = OUTFITS[all.length % OUTFITS.length];
-      all.push({ name: 'CYBER-ACE-' + all.length, outfit: fb.id, prestige: 'none', drip: null, score: 120 - all.length * 20, isMe: false });
-    }
-    all.sort((a, b) => b.score - a.score);
-    return all.slice(0, 3);
-  }
 
   // --- PHASE 50: FANS-HERO-METRIK (Sponsor-Stufe + Fortschritt zur nächsten Stufe, ROOKIE 1K–5K · CONTENDER 5K–20K · HEADLINE 20K–50K · ICON 50K+) ---
   function pmTierHtml(fans) {
@@ -38661,8 +38917,9 @@
     }
 
     // Phase 19: Saubere Trennung – KEIN 3er-Podium im 1v1-Gulag (oder 1v1-Duell mit <3 Teilnehmern)!
-    const participantCount = 1 + Object.values(actors).filter(a => a && a.name).length;
-    const is1v1Duel = lastMatchWasGulag || (!bossMode && participantCount < 3);
+    const ranking = matchRanking || rankMvp(won);
+    const participantCount = ranking.length;
+    const is1v1Duel = lastMatchWasGulag || participantCount < 3;
     if (victoryPodiumSteps) victoryPodiumSteps.visible = !is1v1Duel;
     if (victoryStage && victoryPodiumGroup) {
       clearVictoryRigs();
@@ -38674,18 +38931,14 @@
             ? `<span class="pod-chip duel-1v1">1v1 GULAG • ${red ? score.red : score.blue} : ${red ? score.blue : score.red}${streakTxt}</span>`
             : '';
         }
-        const opp = Object.values(actors).find(a => a && a.team !== me.team);
-        const winnerEntry = won
-          ? { outfit: save.outfit || 'runner', prestige: save.prestige || 'none', drip: getMyDrip() }
-          : (opp ? { outfit: opp.outfit || 'runner', prestige: opp.prestige || 'none', drip: null } : { outfit: save.outfit || 'runner', prestige: save.prestige || 'none', drip: getMyDrip() });
-        const rig = makeHumanoid(won ? 0xfcee09 : 0xff0055, false, winnerEntry.outfit, winnerEntry.prestige, winnerEntry.drip);
+        const rig = makeRankRig(ranking[0], won ? 0xfcee09 : 0xff0055);
         rig.position.set(0, 0.04, 0.05);
         rig.rotation.y = Math.PI;
         victoryPodiumGroup.add(rig);
         victoryPodiumRigs.push(rig);
         victoryRig = rig;
       } else {
-        const top3 = buildPodiumEntries(won);
+        const top3 = ranking.slice(0,3);
         if ($('podium-labels')) {
           // Phase 50: Jeder Badge wird pro Frame auf seine Figur projiziert (data-r = Index in victoryPodiumRigs), kein Flex-Stapel mehr
           $('podium-labels').innerHTML = [1, 0, 2].map(r => `<span class="pod-chip p${r+1}" data-r="${r}">${escHtml(top3[r].name.toUpperCase())}</span>`).join('');
@@ -38696,7 +38949,7 @@
           { x: 1.92,  y: 0.22, z: -0.2, col: 0xff2424 }
         ];
         top3.forEach((entry, idx) => {
-          const rig = makeHumanoid(slots[idx].col, false, entry.outfit, entry.prestige, entry.drip || null);
+          const rig = makeRankRig(entry, slots[idx].col);
           rig.position.set(slots[idx].x, slots[idx].y, slots[idx].z);
           rig.rotation.y = Math.PI + (idx === 1 ? 0.22 : (idx === 2 ? -0.22 : 0));
           victoryPodiumGroup.add(rig);
@@ -38727,7 +38980,7 @@
     SFX.victory(won);
     if (won) rumble(260, 0.6, 0.7);
     $('hud').classList.add('hidden'); $('touch-ui').classList.add('hidden'); document.body.classList.remove('touch-active'); $('end-screen').classList.remove('hidden');
-    p49StartMvp(won); // Phase 49: MVP // F07 – Top-Fan-Verdiener flext auf dem Penthouse-Dach
+    p49StartMvp(ranking);
     startPostMatchRewardSequence(rewardData);
   }
 
@@ -38801,6 +39054,7 @@
     return '';
   }
   function finishEndMatchUI(won, title, sub, meta = null, skipReplay = false) {
+    matchRanking = rankMvp(won);
     ccRoundEnd('round'); // Phase 48: Ally überlebt die Runde -> Co-Cast-Bonus sichern
     voxStop('end'); // v0.31
     pendingBurst = null; running = false; p56Tick(0);
@@ -39094,7 +39348,7 @@
   }
   function takeDamage(dmg, byName, byTeam, byId=null, isHead=false, hit=null) {
     const v17Src = v17.src; v17.src = false; // v0.17: Ursprung gilt nur für genau diesen Treffer
-    if (me.deadT > 0 || me.hp <= 0 || finalSlow.pendingEnd || PL.on) return;
+    if (duelLocked() || me.deadT > 0 || me.hp <= 0 || finalSlow.pendingEnd || PL.on) return;
     if (flowLabMode) { me.hp = me.maxHp; me.ap = me.maxAp; updateHpHUD(); return; }
     const isSelf = byId === 'SELF' || (!!byId && byId === me.id); // Eigenschaden (eigene Explosion / Mine / Sturz): nie Kill-Fans, kein Punkt für irgendwen
     if (!isSelf && friendlyHit(me, byId, byTeam, hit?.bySquad)) return;
@@ -39313,6 +39567,7 @@
         if (killed) {
           const km = { victimName: a.name, victimOutfit: a.outfit, x: a.x, y: a.y, z: a.z, isHead: false, isTrick: !me.grounded && (grapple.active || grapple.airT > 0), isAds: false, wx: 11 };
           spawnSparks(new THREE.Vector3(a.x, a.y - .4, a.z), 0xff0055, 14);
+          km.fin = true;
           dismember(a.x, a.y, a.z, a.outfit || 'runner', fx, fz, 1.1, p52EliteFx());
           if (bossMode) { disposeObject3D(a.mesh); scene.remove(a.mesh); delete actors[a.id]; onMyKill(km); }
           else myBotKill(a, km, '🗡️', me.weap);
@@ -39501,6 +39756,7 @@
           if(hit.actor.hp<=0){
             const isTrickShot = !me.grounded && (grapple.active || grapple.airT > 0);
             const km = { victimName:hit.actor.name, victimOutfit:hit.actor.outfit, x:hit.actor.x, y:hit.actor.y, z:hit.actor.z, isHead:hit.isHead, isTrick:isTrickShot, isFirework:me.weap===1, isAds:adsF>0.55, wx:wmIdx() };
+            km.fin = finNow;
             if (finNow && dismember(hit.actor.x, hit.actor.y, hit.actor.z, hit.actor.outfit || 'runner', hit.actor.x - me.x, hit.actor.z - me.z, me.weap === 2 ? 1.2 : 1, p52EliteFx())) { hitstopT = 0.06; }
             else if (hit.isHead) {
               hitstopT = 0.06;
@@ -39749,6 +40005,7 @@
     }
   }
   function toggleCrouch(forceVal = null) {
+    if (duelLocked()) return false;
     if (me.deadT > 0 || me.plantStage >= 3 || me.diveT > 0) return;
     if (me.emote) cancelMyEmote();
     const want = forceVal !== null ? !!forceVal : !me.crouching;
@@ -39757,7 +40014,7 @@
     if (me.crouching) me.sliding = false;
     if ($('t-crouch')) $('t-crouch').classList.toggle('on', me.crouching);
   }
-  function doSlide(){ if(me.deadT>0||me.sliding||!me.grounded||me.plantStage>=3||me.fallSlowT>0)return true; if(!stmSlide())return false; /* zu wenig Ausdauer: Aufrufer duckt stattdessen */ me.crouching=false; if($('t-crouch'))$('t-crouch').classList.remove('on'); me.sliding=true;me.slideT=.58;const slI=11.5*getBrMoveMult();me.vx+=-Math.sin(me.yaw)*slI;me.vz+=-Math.cos(me.yaw)*slI;addStyleTrick('slide','COMBAT SLIDE',10);SFX.slide(); return true; }
+  function doSlide(){ if(duelLocked()||me.deadT>0||me.sliding||!me.grounded||me.plantStage>=3||me.fallSlowT>0)return true; if(!stmSlide())return false; /* zu wenig Ausdauer: Aufrufer duckt stattdessen */ me.crouching=false; if($('t-crouch'))$('t-crouch').classList.remove('on'); me.sliding=true;me.slideT=.58;const slI=11.5*getBrMoveMult();me.vx+=-Math.sin(me.yaw)*slI;me.vz+=-Math.cos(me.yaw)*slI;addStyleTrick('slide','COMBAT SLIDE',10);SFX.slide(); return true; }
   // --- PHASE 40: RÜCKWÄRTS-HECHTSPRUNG (BACK-DIVE) ---
   const DIVE_DUR = 1.0, DIVE_AIR = .35, DIVE_CD = 2.2, DIVE_EYE = 1.15;
   let touchSprint = false, diveLegs = null;
@@ -39841,6 +40098,7 @@
     diveLegs.scale.x = Math.min(1, camera.aspect / 1.6); // Hochformat: Beine enger, damit sie im Bild bleiben
   }
   function applyLookDelta(dx,dy,f){
+    if (duelLocked()) return false;
     if(me.deadT>0||finalSlow.pendingEnd)return;
     if(settings.invertY) dy=-dy; // v0.17: gilt für Maus, Touch, Controller & Lenkrakete
     if(remoteRocket.active){
@@ -40821,7 +41079,7 @@
   var p49 = { lastKillAt: 0, tauntFor: -1, lastTauntAt: 0, camBlend: 0, orbitSide: 1, variant: '', dur: 0, flagD: .9,
     matchFans: 0, kills: {}, selfGlint: 0, glintT: 0, dropping: false, dropTilt: 0, callouts: [], calloutTex: {},
     lastHit: null, netTag: null, trapHit: null, kcT: null, kcT2: null, hintT: null, lethalTO: null,
-    clean: false, cleanT: null, cleanT2: null, mvp: null, mvpStage: null, mvpPillar: null, climbY: null, climbEndT: 0, muT: 0,
+    clean: false, cleanT: null, mvp: null, mvpStage: null, mvpPillar: null, climbY: null, climbEndT: 0, muT: 0,
     cam: null, v: null, v2: null, v3: null, rt: null, snapCam: null, starTex: null };
   const P49_TAUNT_WIN = 4000, P49_TAUNT_FANS = 25, P49_CLOSE_R = 12, P49_CLOSE_FANS = 20, P49_FP_DUR = 2.3;
   function p49Vec() { return p49.v || (p49.v = new THREE.Vector3()); }
@@ -41062,7 +41320,10 @@
   // ---------- 30 % STREET ATTITUDE: LETHAL-HITSTOP, CLOSE FLEX, CALLOUTS ----------
   function p49OnMyKill(meta) {
     p49.lastKillAt = performance.now();
-    // Lethal-Hitstop entfernt: nicht blockierend (Crosshair-Pulse + Audio tragen den Impact)
+    if (meta?.fin || meta?.isBoomFinish || meta?.isBioFinish || meta?.isBossKill) {
+      clipFinisher();
+      if (p49.clean && meta.isBoomFinish) clipPopup('clip-action', 'UPPERCUT!', '#00f0ff');
+    }
     const ch = $('crosshair');
     if (ch) { ch.classList.remove('p49-lethal'); void ch.offsetWidth; ch.classList.add('p49-lethal'); clearTimeout(p49.lethalTO); p49.lethalTO = setTimeout(() => ch.classList.remove('p49-lethal'), 220); }
     p54Play('knock', { fx: true }); p54Duck(); // Phase 54: Elimination-Thump statt Beep
@@ -41070,6 +41331,7 @@
     if (!flowLabMode && meta && typeof meta.x === 'number' && p48ActiveTier() >= 3) { // Risiko/Belohnung: Glint-Gear + Nahkampf-Kill
       const d = Math.hypot(meta.x - me.x, (typeof meta.y === 'number' ? meta.y : me.y) - me.y, meta.z - me.z);
       if (d < P49_CLOSE_R) {
+        clipFinisher();
         awardFans(null, P49_CLOSE_FANS, 'closeflex');
         p47Toast(i18nT('p49.closeToast', { n: P49_CLOSE_FANS }));
         p49Callout(meta.x, (typeof meta.y === 'number' ? meta.y : me.y) + .55, meta.z, i18nT('p49.close'), true);
@@ -41101,6 +41363,10 @@
     return tx;
   }
   function p49Callout(x, y, z, text, red) {
+    if (p49.clean && running) {
+      if (!text.includes('FANS')) clipPopup('clip-flex', text, red ? '#ff4242' : '#fff');
+      return;
+    }
     if (!scene) return;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: p49CalloutTex(text, red), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
     sp.position.set(x, y, z); sp.renderOrder = 11; sp.scale.set(2.1, .52, 1);
@@ -41752,6 +42018,8 @@
     p49GlintTick(rawDt, tSec);
   }
   function p49StartMatch() {
+    weaponTime = 0; me.held = null;
+    if (kc.buf) kcReset();
     Object.assign(p49, { matchFans: 0, kills: {}, lastKillAt: 0, tauntFor: -1, lastTauntAt: 0, lastHit: null, netTag: null, trapHit: null,
       selfGlint: 0, dropping: false, climbY: null, muT: 0, camBlend: 0, variant: '' });
     p53.tossCd = 0; p53.blips.length = 0; p53.mu = null; clearTimeout(p53.pkT); // Phase 53
@@ -41927,20 +42195,62 @@
   }
 
   // ---------- MVP // F07: PENTHOUSE-DACH ÜBER DER SIEGERBÜHNE ----------
-  function p49FullDrip(name, arch, spt) {
-    const nm = String(name || 'AGENT');
-    return { chain: 'none', watch: 'none', bracelet: 'none', jewelTier: 'silver', sneaker: 'none', mask: 'none', shades: 'none', coat: 'none', skinTone: 'auto', hairStyle: 'auto', playerName: nm, tag: nm, arch, spt, rs: p49BotDrip(nm).rs, bf: p49BotDrip(nm).bf };
+  const MVP_WEIGHTS = { kills:100, damage:.5, style:25, win:30, deaths:-5 };
+  const mvpRoster = new Map(), roundBase = new Map();
+  let matchRanking = null, brWinner = null;
+
+  // Preserve participants after disconnect or elimination without keeping meshes.
+  function mvpCounts(stats) {
+    const count = v => Number.isFinite(v) ? Math.min(9999999, Math.max(0, Math.round(v))) : 0;
+    return { k:count(stats.k), d:count(stats.d), dmg:count(stats.dmg), style:count(stats.style) };
   }
-  function p49PickMvp() {
-    const list = [{ name: me.name || 'AGENT', fans: Math.round(p49.matchFans), arch: p49MyArch(), tier: p49MyTier(), outfit: save.outfit || 'runner', prestige: save.prestige || 'none', drip: getMyDrip(), isMe: true }];
-    Object.values(actors).forEach(a => {
-      if (!a || !a.name || a.isBoss || !a.mesh) return;
-      const k = p49.kills[a.id] || 0, f = p49RigFlex(a.mesh);
-      list.push({ name: a.name, atag: a.atag, fans:k * 10 + Math.floor(k / 2) * 20, arch: f.arch, tier: f.tier, outfit: a.outfit || 'runner', prestige: a.prestige || 'none',
-        drip: (a.isBot || a.isRemoteOnlineBot) ? p49BotDrip(a.name) : p49FullDrip(a.name, f.arch, f.tier), isMe: false });
+  function rememberMvp(a) {
+    if (!a || a.isBoss) return;
+    const self = a === me, bot = !self && isSpecBot(a);
+    const stats = self ? myMatchStats() : a.finalStats || a.stats || blankStats();
+    const u = a.mesh?.userData;
+    mvpRoster.set(a.id, {
+      id:a.id, name:a.name || 'AGENT', atag:self ? p57Tag() : a.atag, isMe:self, bot,
+      team:a.team, squadId:a.squadId, ally:self || sameSide(me,a),
+      outfit:self ? save.outfit : a.outfit || u?.outfitId || 'runner',
+      prestige:self ? save.prestige : a.prestige || u?.prestigeId || 'none',
+      drip:self ? getMyDrip() : a.drip || u?.drip || (bot ? p49BotDrip(a.name) : null),
+      weapon:a.finalStats ? a.weap : a.held?.id ?? actorWeapon(a), finish:a.held?.finish ?? 'graphite',
+      ...mvpCounts(stats)
     });
-    list.sort((x, y) => (y.fans - x.fans) || ((y.isMe ? 1 : 0) - (x.isMe ? 1 : 0)));
-    return list[0];
+  }
+  function rememberParticipants() {
+    rememberMvp(me);
+    for (const id in actors) rememberMvp(actors[id]);
+  }
+  function compareMvp(a,b) {
+    return b.score-a.score || b.k-a.k || b.dmg-a.dmg || a.d-b.d || b.style-a.style;
+  }
+  function rankMvp(won, round = false) {
+    rememberParticipants();
+    const w = MVP_WEIGHTS;
+    const rows = Array.from(mvpRoster.values(), entry => {
+      const row = { ...entry };
+      const base = round && roundBase.get(row.id);
+      if (base) for (const key of ['k','d','dmg','style']) row[key] = Math.max(0,row[key]-base[key]);
+      return row;
+    });
+    // With no eliminations, damage and style alone determine the score.
+    const noKills = rows.every(r => !r.k);
+    for (const row of rows) {
+      const win = brWinner !== null ? !!brWinner && (row.id === brWinner || row.squadId === brWinner || row.team === brWinner)
+        : bossMode ? won && row.ally : row.ally === won;
+      const bonus = noKills ? 0 : row.d*w.deaths + (win ? w.win : 0);
+      row.score = Math.round((row.k*w.kills + row.dmg*w.damage + row.style*w.style + bonus)*100)/100;
+    }
+    rows.sort((a,b) => compareMvp(a,b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    rows.forEach((r,i) => { r.rank = i && !compareMvp(r,rows[i-1]) ? rows[i-1].rank : i+1; });
+    return rows;
+  }
+  function makeRankRig(entry, color) {
+    const rig = makeHumanoid(color, false, entry.outfit, entry.prestige, entry.drip);
+    dressAt(rig, entry.weapon, Infinity, entry.finish);
+    return rig;
   }
   function p49FloorTex(text) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d');
@@ -41985,26 +42295,28 @@
     rnLinearizeTree(g);
     g.visible = false; scene.add(g); p49.mvpStage = g;
   }
-  function p49StartMvp(won) {
+  function p49StartMvp(rows, roundLabel = '') {
     if (flowLabMode || !scene) return;
-    const m = p49PickMvp(); if (!m) return;
+    const m = rows[0], mine = rows.find(r => r.isMe); if (!m) return;
     p49BuildMvpStage(); if (!p49.mvpStage) return;
     if (p49.mvp && p49.mvp.rig) { disposeObject3D(p49.mvp.rig); p49.mvpStage.remove(p49.mvp.rig); }
-    const rig = makeHumanoid(0xf5f7fa, false, m.outfit, m.prestige, m.drip);
-    let em = 'p49flex', flag = false;
-    if (m.arch === 'heavy' && m.tier >= 4) { em = 'p49flagL'; flag = true; rig.userData.p49FlagD = .62; }
-    rig.rotation.y = Math.PI; // schaut zur Kamera (+z)
-    rig.position.set(flag ? -.1 : 0, 0, 0);
-    if (p49.mvpPillar) { p49.mvpPillar.visible = flag; p49.mvpPillar.position.x = rig.position.x + .62 + .15; } // Figur-links = Welt +x
+    const rig = makeRankRig(m, 0xf5f7fa);
+    rig.rotation.y = Math.PI;
+    if (p49.mvpPillar) p49.mvpPillar.visible = false;
     p49.mvpStage.add(rig);
-    p49.mvp = { name: m.name, fans: m.fans, arch: m.arch, tier: m.tier, rig, em, flag, t: 0, dur: 4.4, done: false };
+    p49.mvp = { rig, t:0, dur:roundLabel ? 1.65 : 4.4, round:!!roundLabel, done:false };
     p49.mvpStage.visible = true;
-    $('p49-mvp-roof').textContent = i18nT('mvp.roof');
-    const mvpTag = m.isMe ? p57Tag() : m.atag; // Phase 57
-    $('p49-mvp-name').textContent = (mvpTag ? `[${mvpTag}] ` : '') + String(m.name).toUpperCase();
-    $('p49-mvp-fl').textContent = i18nT('mvp.fans'); $('p49-mvp-fans').textContent = '+' + p48Num(m.fans);
-    $('p49-mvp-tl').textContent = i18nT('mvp.tier'); $('p49-mvp-tier').textContent = p48TierName(m.tier);
-    $('p49-mvp-xl').textContent = i18nT('mvp.flex'); $('p49-mvp-flex').textContent = p49FlexName(m.arch, m.tier, em);
+    const role = m.isMe ? p55L('YOU','DU') : m.ally ? 'TEAM' : p55L('OPPONENT','GEGNER');
+    const tie = rows[1]?.rank === 1 ? p55L(' / TIED #1',' / GETEILTER PLATZ 1') : '';
+    $('p49-mvp-roof').textContent = (m.bot ? 'BOT / ' : '') + role + tie;
+    $('p49-mvp-name').textContent = (m.atag ? '[' + m.atag + '] ' : '') + String(m.name).toUpperCase();
+    $('p49-mvp-score').textContent = m.score;
+    $('p49-mvp-kd').textContent = m.k + ' / ' + m.d;
+    $('p49-mvp-dmg').textContent = m.dmg;
+    $('p49-mvp-style').textContent = m.style;
+    $('p49-mvp-round').textContent = roundLabel;
+    $('p49-mvp-own').textContent = !mine || m.isMe ? '' :
+      p55L('Your round','Deine Runde') + '  #' + mine.rank + ' · ' + mine.k + '/' + mine.d + ' K/D · ' + mine.dmg + ' DMG';
     $('p49-mvp-skip').textContent = i18nT('mvp.skip');
     const el = $('p49-mvp'); el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in');
     document.body.classList.add('p49-mvp-on');
@@ -42021,20 +42333,59 @@
     const M = p49.mvp; if (!M || M.done || !p49.mvpStage) return;
     M.t += rawDt;
     if (M.t >= M.dur) { p49EndMvp(); return; }
-    animateEmoteById(M.rig, M.em, tSec);
+    rnStance(M.rig, tSec, 'lowready');
     animatePrestige(M.rig, tSec);
     p49.mvpStage.traverse(o => { if (o.userData && o.userData.p49Blink) o.visible = (tSec % 1.2) < .6; });
-    if (M.arch === 'street' && M.tier >= 3 && Math.random() < rawDt * 5) { const p = p49Vec(); (M.rig.userData.watchFocus || M.rig).getWorldPosition(p); spawnSparks(p.clone(), Math.random() < .6 ? 0xffffff : 0xff2424, 1); }
     const S = p49.mvpStage.position, k = Math.min(1, M.t / 1.3), ez = 1 - Math.pow(1 - k, 3);
-    const big = M.flag || (M.arch === 'heavy' && M.tier >= 3), ang = .5 - M.t * .14, dist = (big ? 6.6 : 5.8) - ez * 1.7;
-    const cx = S.x + M.rig.position.x + (M.flag ? .45 : 0), ly = S.y + (big ? 1.05 : 1.15);
+    const ang = .65 - M.t * .12, dist = (p49.clean ? 6.6 : 5.8) - ez * 1.7;
+    const cx = S.x, ly = S.y + (p49.clean ? .68 : 1.0);
     camera.fov = 40; camera.updateProjectionMatrix();
     camera.position.set(cx + Math.sin(ang) * dist, S.y + .95 + ez * .55, S.z + Math.cos(ang) * dist);
     camera.lookAt(cx, ly, S.z);
   }
   if ($('p49-mvp')) $('p49-mvp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); p49EndMvp(); });
 
-  // ---------- [F9] CLEAN-HUD PROMO-MODUS ----------
+  // ---------- [F9] SHORTS / CLIP MODE ----------
+  const CLIP_ASPECT = 9 / 16, CLIP_MS = 350;
+  const clip = { until: 0, timeScale: 1, animationOffset: 0 };
+  function resizeGameView() {
+    const height = Math.max(1, innerHeight);
+    const width = p49.clean ? height * CLIP_ASPECT : innerWidth;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(glRatio());
+    renderer.setSize(width, height);
+  }
+  function clipFinisher() {
+    if (!p49.clean || !canPlayKillFx()) return;
+    clip.until = performance.now() + CLIP_MS;
+    clip.timeScale = .25;
+  }
+  function clipStep(now, realDelta) {
+    if (clip.timeScale === 1) return realDelta;
+    // Scale only the part of this frame inside the real-time window.
+    const end = clip.until;
+    const overlap = Math.min(now, end) - Math.max(now - realDelta * 1000, end - CLIP_MS);
+    const lost = Math.max(0, overlap) * (1 - clip.timeScale) / 1000;
+    if (now >= end) clip.timeScale = 1;
+    clip.animationOffset += lost;
+    return realDelta - lost;
+  }
+  function clipPopup(id, text, color) {
+    let el = $(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'clip-popup';
+      $('hud').appendChild(el);
+    }
+    el.textContent = text;
+    el.style.color = color;
+    el.getAnimations().forEach(a => a.cancel());
+    el.animate([{ opacity: 1, scale: '.8' }, { opacity: 1, scale: '1.06', offset: .12 },
+      { opacity: 1, scale: '1', offset: .77 }, { opacity: 0, scale: '1' }], 1000);
+  }
+
   // Recording aids are session-only. The existing style and highlight systems own scoring.
   const captureUI = { start: 0, timer: 0 };
   function hideCaptureStamp() {
@@ -42072,13 +42423,20 @@
   function p49ToggleClean(force) {
     p49.clean = typeof force === 'boolean' ? force : !p49.clean;
     document.body.classList.toggle('p49-clean', p49.clean);
+    clip.until = 0;
+    clip.timeScale = 1;
+    resizeGameView();
+    if (!p49.clean) {
+      $('clip-action')?.remove();
+      $('clip-flex')?.remove();
+      if (!TRAILER_MODE && !$('capture-guide').checked) hideCaptureStamp();
+    }
     const el = $('p49-clean-toast');
     if (el) {
       el.textContent = i18nT(p49.clean ? 'clean.on' : 'clean.off');
-      el.classList.remove('hidden', 'fade'); void el.offsetWidth;
-      clearTimeout(p49.cleanT); clearTimeout(p49.cleanT2);
-      p49.cleanT = setTimeout(() => el.classList.add('fade'), 1000);     // 1s Bestätigung in der Ecke, dann weg
-      p49.cleanT2 = setTimeout(() => el.classList.add('hidden'), 1350);
+      el.classList.remove('hidden');
+      clearTimeout(p49.cleanT);
+      p49.cleanT = setTimeout(() => el.classList.add('hidden'), 1000);
     }
     SFX.ui(p49.clean ? 520 : 760);
   }
@@ -43434,6 +43792,7 @@
       else if (e.code === 'KeyL') leaveBrSpectate();
       return;
     }
+    if (duelLocked() || (running && currentDuel() && e.repeat && !keys[e.code])) return;
     keys[e.code]=true;
     if(highlight.active && e.code==='Space' && !e.repeat){ e.preventDefault(); finishBroadcastHighlight(); return; }
     if (lobbyOpen && inSquad() && e.code === 'KeyY') { if (!e.repeat) syncDance(); return; }
@@ -43572,7 +43931,7 @@
     if (studioOn()) return; // v0.18: Klicks im MAP STUDIO feuern nie
     if (performance.now() - lastTouchTs > 450) setInputMode('kbm');
     if(finalSlow.pendingEnd){ if(e.button===0) skipFinalKill(1.4); return; } // später als bei Tasten: Dauerfeuer-Klicks sollen nichts überspringen
-    if(!running||phoneOpen||SP.open||activeInputMode==='touch'||!$('set-screen').classList.contains('hidden'))return;
+    if(!running||duelLocked()||phoneOpen||SP.open||activeInputMode==='touch'||!$('set-screen').classList.contains('hidden'))return;
     if (p61P.open || p61T.donePanel) return; // Phase 61: Pause/Abschluss-Panel – Klicks gehören nur dem Menü
     if (e.button === 3 || e.button === 4) { e.preventDefault(); if (e.button === 3) p61MeleeStart(); return; } // Phase 61: Maustaste 4 = Quick Melee (kein Browser-Zurück)
     if (e.button === 0 && p61M.lockT > 0 && me.weap === 3) return; // Phase 61: Faust sperrt auch den Bumerang-Wurf
@@ -43722,8 +44081,8 @@
     ui.classList.toggle('tw-mod', mod);
   }
   (() => {
-    const ok = () => running && !p61P.open;
-    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ok()) fn(e); }); };
+    const ok = () => running && !duelLocked() && !p61P.open;
+    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (ok() || (id === 't-pause' && running)) fn(e); }); };
     const grab = e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} };
     on('stick-zone', e => { if (twin.l) return; grab(e); twin.l = twinBegin(e, 'stick-l', 'knob-l'); });
     on('aim-zone', e => { if (twin.r) return; grab(e); twin.r = twinBegin(e, 'stick-r', 'knob-r'); twin.tgtT = 0; if (wolfPin.active) fireEmergencyPistol(); });
@@ -43772,7 +44131,7 @@
   })();
 
   // --- HAUPTSCHLEIFE ---
-  let lastT=performance.now(), netAccum=0, netBotTick=0, lobbyHb=0;
+  let lastT=0, netAccum=0, netBotTick=0, lobbyHb=0;
   const koBoot = { lethalFX: false, shaders: false, shield: false };
   let koStats = null;
   function scheduleKoWarmup() {
@@ -43785,7 +44144,15 @@
     fpsFrames = fpsAccum = worstFrameMs = 0;
     fpsDisplay = '–';
   }
-  document.addEventListener('visibilitychange', resetFrameStats);
+  document.addEventListener('visibilitychange', () => {
+    resetFrameStats();
+    if (!duelLocked() || !document.hidden || currentDuel().phase !== 'countdown') return;
+    const g = currentDuel();
+    g.phase = 'ready_wait';
+    g.phaseT = DUEL_START_LOCK_SEC;
+    g.startAt = p56.sec = p56.goT = 0;
+    if (isOnline) window.NeonNet.updatePlayer({ duel: duelSnapshot() });
+  });
   function measureFrame(now) {
     if (document.hidden) return;
     const prev = fpsLast;
@@ -43822,7 +44189,7 @@
       return;
     }
     if (!on) {
-      if (shopViewKey) { shopViewKey = ''; camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+      if (shopViewKey) { shopViewKey = ''; camera.clearViewOffset(); camera.aspect = p49.clean ? CLIP_ASPECT : innerWidth / innerHeight; camera.updateProjectionMatrix(); }
       return;
     }
     const W = innerWidth, H = innerHeight, tall = H >= W;
@@ -43872,8 +44239,11 @@
   function loop(now) {
     requestAnimationFrame(loop);
     if (studioOn()) { lastT = now; fpsLast = null; return; } // v0.18: MAP STUDIO rendert, hört und steuert selbst -> Spiel steht komplett still
-    let rawDt=Math.max(0,Math.min(0.05,(now-lastT)/1000)); lastT=now;
-    const realDt = rawDt; // Phase 41: ungebremste Zeit für die Final-Kill-Regie
+    const realDt = Math.max(0, Math.min(.05, (now - lastT) / 1000));
+    lastT = now;
+    const scaledDelta = clipStep(now, realDt);
+    const clipSlow = scaledDelta < realDt;
+    let rawDt = realDt;
     measureFrame(now);
     netHudAccum += rawDt;
     if (running && netHudAccum >= 0.35) {
@@ -43899,7 +44269,7 @@
         if (settings.showFps) fEl.textContent = `${fpsDisplay} FPS · MAX ${worstFrameMs.toFixed(1)} ms`;
       }
     }
-    const tSec = now * 0.001;
+    const tSec = now * 0.001 - clip.animationOffset;
     pollGamepad(rawDt);
     p61Frame(rawDt); // Phase 61: GamepadUI-Fokusring, Pause-/Tutorial-Overlays
     MUSIC.update(rawDt);
@@ -43907,6 +44277,7 @@
     tvHudTick(rawDt); // v0.24: Sendeablauf STAX-LIVE
     if(!scene) return;
     syncShopView(shopOpen && !running && !victoryOpen && !lobbyOpen && !highlight.active);
+    if (clipSlow || clip.timeScale < 1) hitstopT = 0; // A late melee or network hit must not freeze the finisher.
     if (hitstopT > 0) {
       hitstopT = Math.max(0, hitstopT - rawDt);
       voxRender();
@@ -43914,6 +44285,7 @@
     }
     if (p61Frozen()) { voxRender(); return; } // Phase 61: Pause (Solo) friert die Simulation ein, Bild bleibt stehen
 
+    rawDt = scaledDelta;
     let showLookbook = false, showTitle = false;
     const inDeathSlow = running && me.deadT > 0 && !spec.on;
     let slowScale = inDeathSlow ? 0.28 : (slowMoTimer > 0 ? 0.45 : 1.0);
@@ -43931,10 +44303,11 @@
         if (fk.kc) finalSlow.scale = kc.play ? kc.spd : 1; // v0.19: Partikel & Tracer laufen im Replay-Tempo
         else if (ft < 0.35) finalSlow.scale = 1 - 0.78 * fkEase3(ft / 0.35);
         else finalSlow.scale += ((ft < hAt ? 0.22 : 0.8) - finalSlow.scale) * Math.min(1, realDt * 5);
-        rawDt *= finalSlow.scale; slowScale = 1;
+        if (!clipSlow) rawDt *= finalSlow.scale;
+        slowScale = 1;
       }
     }
-    const dt = rawDt * slowScale;
+    const dt = clipSlow ? scaledDelta : rawDt * slowScale;
     if (pendingBurst) tickBurst(rawDt);
     if(slowMoTimer>0){slowMoTimer-=rawDt;$('slow-fx').style.opacity=1;} else $('slow-fx').style.opacity=0;
     updateVegasGondolas(rawDt, tSec);
@@ -44146,7 +44519,7 @@
     if (running) {
       if (mapGroup) mapGroup.visible = true;
       if(previewGroup) previewGroup.visible=false; if(lobbyStage) lobbyStage.visible=false; if(victoryStage) victoryStage.visible=false;
-      const p61Lock = p61M.lockT > 0; // Phase 61: Faustschlag sperrt Feuern & Zielen (~0.38s)
+      const p61Lock = duelLocked() || p61M.lockT > 0; // Phase 61: Faustschlag sperrt Feuern & Zielen (~0.38s)
       const st=getModStats(), firingNow=!p58.on&&!p61Lock&&(mouseDown||touchFiring||gpState.firing), isAds=!p58.on&&!p61Lock&&(me.ads||gpState.ads); // Phase 58: Handy oben = kein Feuern/Zielen
       if (!gulagMode && isPistolActive()) { st.sightId = 'iron'; st.zoom = 0.78; } // Boden-Pistole hat nur Kimme & Korn
       if (isAds !== me.prevAds && me.deadT <= 0) { me.prevAds = isAds; SFX.ads(isAds); }
@@ -44634,7 +45007,7 @@
         // Phase 42: ausgerüstete Slide-Spur (Back-Dive erzeugt sie in updateBackDive)
         if (me.sliding && !me.diveT && me.grounded) { me.trailT = (me.trailT || 0) - rawDt; if (me.trailT <= 0) { me.trailT = .05; spawnTrailFx(save.equippedTrail, me.x, me.y - 1.62, me.z); } }
         if(dashFxT>0) dashFxT=Math.max(0,dashFxT-rawDt);
-        if (trailerBonuses()) trailerAimAssist(rawDt);
+        if (!duelLocked() && trailerBonuses()) trailerAimAssist(rawDt);
         if(me.fireCD>0)me.fireCD-=rawDt; if(me.medCD>0)me.medCD-=rawDt;
         if(me.skillCD>0){me.skillCD=Math.max(0,me.skillCD-rawDt);updateSkillHUD();}
         if(me.shieldT>0){me.shieldT-=rawDt;$('shield-fx').style.borderColor='rgba(0,240,255,.65)';shieldSphere.visible=true;} else{$('shield-fx').style.borderColor='rgba(0,240,255,0)';shieldSphere.visible=false;}
@@ -45264,17 +45637,21 @@
       });
       if ($('crosshair')) $('crosshair').classList.toggle('ally', plateCam.allyAim); // Phase 39: Fadenkreuz auf Teammate = blau
 
-      kcRecord(rawDt); // v0.19: Killcam-Ringpuffer
+      weaponTime += rawDt;
+      let swapped = tickWeapon(me);
+      for (const id in actors) if (tickWeapon(actors[id])) swapped = true;
+      kcRecord(rawDt, swapped); // v0.19: Killcam-Ringpuffer
       clipAccum += rawDt;
-      if (clipAccum >= 0.05) { clipAccum = 0; captureClipFrame(tSec); }
+      if (swapped || clipAccum >= 0.05) { clipAccum = 0; captureClipFrame(weaponTime); }
 
       if(isOnline && window.NeonNet){
-        netAccum += rawDt;
+        netAccum += clipSlow ? realDt : rawDt;
         if(netAccum >= 0.068){
           netAccum = 0;
           const drNow = getMyDrip();
           const staticKey = `${save.outfit}|${save.prestige}|${me.name}|${drNow.chain}|${drNow.watch}|${drNow.bracelet}|${drNow.jewelTier}|${drNow.sneaker}|${drNow.mask}|${drNow.shades}|${drNow.coat}|${drNow.skinTone}|${drNow.hairStyle}|${drNow.tag}|${save.equippedTrail}|${drNow.arch}|${drNow.spt}|${drNow.rs}|${drNow.jwl}|${drNow.bf}|${drNow.hg}|${drNow.lw}|${drNow.ln}|${drNow.lb}`;
           const patch = {
+            weap:actorWeapon(me), swap:me.held?.seq || 0,
             x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2),
             yaw: +me.yaw.toFixed(2), hp: me.hp > 0 ? Math.max(1, Math.round(me.hp)) : 0, maxHp: me.maxHp,
             team: me.team, emote: me.emote, sliding: !!me.sliding, backDive: me.diveT > 0, crouching: !!me.crouching, ipadActive: !!me.ipadActive, struggleType: wolfPin.active ? 'wolf' : (spiderHug.active ? 'spider' : '')
@@ -45290,12 +45667,13 @@
           if (battleRoyaleMode) Object.assign(patch, { brRe: !!brState.redeploying, ap: Math.max(0, Math.round(me.ap || 0)), maxAp: me.maxAp || 0, brK: matchKills });
           if (!PL.on && onlineMatchId) {
             const stats = myMatchStats();
-            const key = [friends.id,stats.k,stats.d,stats.s,stats.dmg,Math.ceil(me.ap || 0)].join('|');
+            const key = [friends.id,stats.k,stats.d,stats.s,stats.dmg,stats.style,Math.ceil(me.ap || 0)].join('|');
             if (key !== board.last) {
               board.last = key;
               Object.assign(patch,{ stats, statsMatch:onlineMatchId, playerId:friends.id, ap:Math.max(0,Math.ceil(me.ap || 0)), maxAp:me.maxAp || 0 });
             }
           }
+          if (currentDuel() && !PL.on) patch.duel = duelSnapshot();
           if (gulagMode) patch.gRegen = gulagState.regenOn; // HP selbst laufen schon über patch.hp
           window.NeonNet.updatePlayer(patch);
           // Phase 44: BR-Bots (bis zu 31) nur bei jedem 3. Netz-Takt (~5x/s) senden, die Clients interpolieren dazwischen
@@ -45549,7 +45927,9 @@
     updateMetroTrain(rawDt, tSec);
     updateMacauVegas(rawDt, tSec);
     updateMetroBarricades(rawDt, tSec);
-    updateGulag(rawDt, tSec);
+    if (running && p56.arenaDuel) tickDuelStart(realDt);
+    updateGulag(rawDt, tSec, realDt);
+    if (running) updateEquippedSlots();
     updateRocketSystem(rawDt, tSec);
     updateBrMatch(dt, rawDt, tSec);
     if (tacScannerT > 0) tacScannerT = Math.max(0, tacScannerT - rawDt);
@@ -45692,7 +46072,7 @@
       rb.mesh.position.copy(pos); rb.mesh.rotation.y += rawDt * 28;
       if (u >= 1) { disposeObject3D(rb.mesh); scene.remove(rb.mesh); remoteBoomerangs.splice(i, 1); }
     }
-    tickUppercuts(realDt);
+    tickUppercuts(scaledDelta);
     for (let i = plantStatues.length - 1; i >= 0; i--) {
       const st = plantStatues[i]; st.age += rawDt;
       // Sanftes Umkippen um 90 Grad zur Seite auf den Boden
@@ -45757,7 +46137,20 @@
     if (lookbook && lookbook.root.hidden === showLookbook) lookbook.root.hidden = !showLookbook;
     if (showLookbook) renderLookbook(lookbook);
     else if (showTitle) renderTitleArena();
-    else voxRender();
+    else if (running && gulagMode && p49.mvp?.round && !p49.mvp.done) {
+      // Render only this pass from the rooftop. Keep the duel camera and input intact.
+      const pos = camera.position.clone(), rot = camera.quaternion.clone(), fov = camera.fov;
+      const visible = camera.children.map(o => o.visible);
+      try {
+        p49MvpTick(rawDt, tSec);
+        if (!p49.mvp.done) camera.children.forEach(o => { if (!o.isLight) o.visible = false; });
+        voxRender();
+      } finally {
+        camera.children.forEach((o,i) => { o.visible = visible[i]; });
+        camera.position.copy(pos); camera.quaternion.copy(rot); camera.fov = fov;
+        camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      }
+    } else voxRender();
     if (nextWeaponWarmup < weaponWarmups.length) scheduleWeaponWarmup();
     if (wm.stage) { if (wmStageOn()) wmStageCopy(); else wm.stage = false; } // v0.23: Live-Bild ins Loadout-Panel
     if (crStage.on) {
@@ -45766,4 +46159,7 @@
     }
     if (p58.snapReq) p58AfterRender(); // Phase 58: Foto im selben Frame aus dem frisch gerenderten Bild
   }
+
+  // Erst nach vollständiger Initialisierung aller Spielzustände starten.
+  Promise.resolve().then(startScene).catch(reportSceneError);
 })();

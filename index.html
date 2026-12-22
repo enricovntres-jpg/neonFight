@@ -476,12 +476,21 @@ body.touch-active #hud #hr-pill{top:max(202px,calc(env(safe-area-inset-top) + 19
 #hud .hud-weap-name{margin-bottom:3px;font:800 9.5px/1 system-ui,sans-serif;font-style:normal;letter-spacing:2px;color:rgba(245,247,250,.62);text-shadow:none}
 #hud .ammo-badge{font:900 30px/1 system-ui,"Segoe UI",sans-serif;font-style:normal;letter-spacing:0;color:#F5F7FA;text-shadow:none;font-variant-numeric:tabular-nums}
 #hud .ammo-badge.low{color:#FF2424}
-#hud #weap-slots{gap:5px;flex-wrap:nowrap;align-items:stretch}
-#hud #weap-slots .wslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:56px;max-width:104px;height:42px;padding:4px 9px;box-sizing:border-box;transform:none;box-shadow:none;border-radius:0;background:rgba(14,16,20,.78);border:1px solid rgba(245,247,250,.14);color:rgba(245,247,250,.55);font:800 8.5px/1 system-ui,sans-serif;font-style:normal;letter-spacing:1.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hud #weap-slots .wslot b{margin:0;color:rgba(245,247,250,.8);font:900 11px/1 ui-monospace,Consolas,monospace}
-#hud #weap-slots .wslot.active{background:rgba(14,16,20,.94);color:#F5F7FA;border-color:#F5F7FA;border-bottom:2px solid #FF2424;transform:none}
-#hud #weap-slots .wslot.active b{color:#FF2424}
-#hud #weap-slots .wslot.locked,#hud #weap-slots .wslot-shield:not(.active){display:none!important}
+#p56-count[data-duel="true"]{min-width:42px;padding:5px 12px}
+#p56-count[data-duel="true"] small{display:none}
+#p56-count[data-duel="true"] b{font-size:24px}
+#hud #weap-slots{display:flex;gap:5px;align-items:flex-end;pointer-events:none}
+#equipped-slots{display:grid;gap:3px;pointer-events:none;width:min(224px,45vw);font:800 clamp(9px,.8vw,11px)/1.2 system-ui,sans-serif}
+.gear-slot{display:grid;grid-template-columns:1.55em 1fr auto;align-items:center;gap:.55em;padding:.4em .65em;color:#adb4c1;background:rgba(14,16,20,.82);border:1px solid #ffffff24;border-right:3px solid #ffffff38}
+.gear-slot b,.gear-slot strong{font:900 1.05em/1.35 ui-monospace,Consolas,monospace}
+.gear-slot b{text-align:center;background:#ffffff16}
+.gear-slot.active{background:#101217f5;border-color:#ffffff75;border-right-color:#ff2424;color:#fff}
+.gear-slot.active b{background:#df1524}
+body.touch-active #hud .hud-bot-right{top:auto;bottom:max(5px,env(safe-area-inset-bottom));right:max(6px,env(safe-area-inset-right));pointer-events:none}
+body.touch-active #hud #weap-slots{display:flex!important}
+body.touch-active #equipped-slots{width:min(158px,40vw);font-size:8px;gap:1px}
+body.touch-active .gear-slot{padding:2px 4px;gap:3px}
+@media(max-height:500px){#equipped-slots{font-size:8px;gap:1px}.gear-slot{padding:2px 4px}}
 #hud #heal-slot{flex-direction:column;justify-content:center;gap:0;min-width:56px;height:42px;padding:4px 9px;box-sizing:border-box;background:rgba(14,16,20,.78);border:1px solid rgba(245,247,250,.14);border-bottom:2px solid #FF2424}
 #hud #heal-slot.hs-off{display:none}
 #hud #heal-slot svg{position:absolute;top:5px;left:6px;width:12px;height:12px;opacity:.85}
@@ -625,7 +634,7 @@ body.twin-fire #crosshair{filter:drop-shadow(0 0 3px #FF2424);transform:translat
   #touch-ui #t-metro-open,#touch-ui #t-slot-spin{bottom:calc(290px + var(--sb))}
   #touch-ui #t-rocket{bottom:calc(344px + var(--sb))}
 }
-body.touch-active :is(#v15-esc,#hud-controls-hint,#ammo-panel,#weap-slots,#heal-slot,#br-loot-prompt,#metro-interact-ui,#slot-interact-ui,#p49-taunt,#p47-hype,#p47-trapsel,#flowlab-hud,#crow-prompt,#cc-toggle,#pp-badge,#ew-flexwheel){display:none!important}
+body.touch-active :is(#v15-esc,#hud-controls-hint,#ammo-panel,#heal-slot,#br-loot-prompt,#metro-interact-ui,#slot-interact-ui,#p49-taunt,#p47-hype,#p47-trapsel,#flowlab-hud,#crow-prompt,#cc-toggle,#pp-badge,#ew-flexwheel){display:none!important}
 body.touch-active #hud .hud-sector-box{margin-left:calc(46px + env(safe-area-inset-left,0px))}
 body.touch-active #hud #minimap-wrap{top:max(10px,env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right,0px))}
 body.touch-active #hud #hr-pill{top:max(190px,calc(env(safe-area-inset-top) + 184px))}
@@ -2453,13 +2462,16 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
 <!-- PHASE 49: [F9] CLEAN-HUD-BESTÄTIGUNG + MVP // F07 EDITORIAL-OVERLAY -->
 <div id="p49-clean-toast" class="p49-clean-toast hidden" role="status"></div>
 <div id="p49-mvp" class="p49-mvp hidden">
+  <div id="p49-mvp-round"></div>
   <div class="p49-mvp-k"><b>MVP</b><i>//</i><b>F07</b><span id="p49-mvp-roof">PENTHOUSE ROOF</span></div>
   <div class="p49-mvp-name" id="p49-mvp-name">AGENT</div>
   <div class="p49-mvp-row">
-    <span><small id="p49-mvp-fl">FANS EARNED</small><b id="p49-mvp-fans">+0</b></span>
-    <span><small id="p49-mvp-tl">SPONSOR TIER</small><b id="p49-mvp-tier">ROOKIE</b></span>
-    <span><small id="p49-mvp-xl">SIGNATURE FLEX</small><b id="p49-mvp-flex">—</b></span>
+    <span><small>MVP SCORE</small><b id="p49-mvp-score"></b></span>
+    <span><small>K/D</small><b id="p49-mvp-kd"></b></span>
+    <span><small>DMG</small><b id="p49-mvp-dmg"></b></span>
+    <span><small>STYLE</small><b id="p49-mvp-style"></b></span>
   </div>
+  <div id="p49-mvp-own"></div>
   <div class="p49-mvp-skip" id="p49-mvp-skip">CLICK TO SKIP</div>
 </div>
 <div id="sponsor-screen" class="screen ax-screen hidden">
@@ -2987,12 +2999,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
       <div class="ammo-badge" id="hud-ammo">32 / 32</div>
     </div>
     <div id="weap-slots">
-      <span class="wslot active" data-w="0"><b>1</b>SMG</span>
-      <span class="wslot" data-w="1"><b>2</b>FIREWORK</span>
-      <span class="wslot" data-w="2"><b>3</b>RAIL</span>
-      <span class="wslot" data-w="3" data-de="BUMERANG"><b>4</b>BOOMERANG</span>
-      <span class="wslot" data-w="4"><b>5</b>BIO-ROOT</span>
-      <span class="wslot wslot-shield" data-w="7" id="wslot-shield" data-de="🛡️ SCHILD"><b>6/Q</b>🛡️ SHIELD</span>
+      <div id="equipped-slots"></div>
       <span id="heal-slot" class="hs-off empty" title="BIO-CELL [H]"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 1.5h6M6 1.5v2.2L3.2 6.5v7a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1v-7L10 3.7V1.5"/><path d="M8 7.6v4.2M5.9 9.7h4.2" stroke="#FF2424" stroke-width="1.8"/></svg><b class="hs-key" id="hs-key">H</b><em class="hs-cnt" id="hs-cnt">×0</em><i class="hs-tag">HEAL</i><s class="hs-prog" id="hs-prog"></s></span>
     </div>
   </div>
@@ -3216,7 +3223,7 @@ body.walk-on #menu-screen{visibility:hidden!important;pointer-events:none!import
   <label id="fr-create"><span data-de="Einladung erstellt ein Squad">Invite creates a squad</span><select id="fr-mode"><option value="arena">ARENA</option><option value="br">BACKROOMS BR</option></select><select id="fr-size"><option value="2">DUO</option><option value="3">TRIO</option></select></label>
   <div id="fr-list"></div>
 </dialog>
-<script src="assets/vendor/three.min.js"></script>
+<script src="./three.min.js"></script>
 <script src="multiplayer.js"></script>
 <script src="map-editor.js"></script>
 <script src="game.js"></script>
